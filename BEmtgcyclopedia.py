@@ -120,14 +120,10 @@ def get_dict_values(data_dict, def_value, keys_array):
 # we download the json file
 # open and load it
 # large file is made of an array of 55k cards with 58 properties
+# think about doubleface cards!
 
 
-# sets: GET https://api.scryfall.com/sets
-
-
-
-
-# Step 1: bulk descriptors
+# Fetch list of json files containing cards
 def get_bulk_descriptors():
     bulk_desc_data = get_request("https://api.scryfall.com/bulk-data")
     if not isinstance(bulk_desc_data, dict):
@@ -140,8 +136,10 @@ def get_bulk_descriptors():
     return bulk_desc_data['data']
 
 
+# Get all sets with their properties
 def get_sets():
     total_card_count = 0
+    total_set_count = 0
     sets_data = get_request("https://api.scryfall.com/sets")
 
     if not isinstance(sets_data, dict):
@@ -150,12 +148,14 @@ def get_sets():
     sets_table = []
     for item in sets_data['data']:
         total_card_count = total_card_count + item['card_count']
+        total_set_count = total_set_count + 1
         item_data = [item['name'], item['released_at'], item['code'], str(item['card_count'])]
         sets_table.append(item_data)
         set_str = "Set {}, released {}, code {}, #cards {}".format(item['name'], item['released_at'], item['code'], str(item['card_count']))
 
         print(set_str)
     #pprint.pprint(sets_data)
-    print("Total card count is {}".format(total_card_count))
+    print("Total card count is {}, number of sets {}".format(total_card_count, total_set_count))
 
+# I get around 55012 cards with 607 sets
 get_sets()
