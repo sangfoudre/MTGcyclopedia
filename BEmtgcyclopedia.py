@@ -16,7 +16,6 @@ import socket
 import requests
 from urllib.parse import urlparse
 
-
 ########################################################################################################################
 #
 # CONSTANTS
@@ -28,10 +27,14 @@ SCRYFALL_URL = "https://api.scryfall.com"
 STAGGER_DELAY = "0.1"
 
 # debug messages won't print if False
-LOG_DEBUG = True
+LOG_DEBUG = False
 
 # card imagery priority
 IMG_QUALITY = ["normal", "large", "png"]
+
+# global data on sets
+SET_DATA = ""
+
 
 ########################################################################################################################
 #
@@ -40,7 +43,7 @@ IMG_QUALITY = ["normal", "large", "png"]
 ########################################################################################################################
 # debug message
 def w_debug(msg):
-    if not LOG_DEBUG:
+    if LOG_DEBUG:
         print("DEBUG: {}".format(msg))
 
 
@@ -95,6 +98,7 @@ def get_request(url):
         w_debug(response)
         return response.json()
 
+
 ########################################################################################################################
 #
 # MAIN
@@ -117,7 +121,7 @@ def get_bulk_descriptors():
     for item in bulk_desc_data['data']:
         prnt_str = item['name'] + " " + item['download_uri']
         print(prnt_str)
-    #pprint.pprint(bulk_desc_data)
+    # pprint.pprint(bulk_desc_data)
     return bulk_desc_data['data']
 
 
@@ -140,42 +144,68 @@ def get_sets():
         total_card_count = total_card_count + item['card_count']
         total_set_count = total_set_count + 1
 
-        sets_table[item['name']] = {'name': item['name'], 'released_at': item['released_at'], 'code': item['code'], 'card_count': item['card_count']}
-        set_str = "Set {}, released {}, code {}, #cards {}".format(item['name'], item['released_at'], item['code'], str(item['card_count']))
+        sets_table[item['code']] = {'name': item['name'], 'released_at': item['released_at'], 'code': item['code'],
+                                    'card_count': item['card_count']}
+        set_str = "Set {}, released {}, code {}, #cards {}".format(item['name'], item['released_at'], item['code'],
+                                                                   str(item['card_count']))
 
-        print(set_str)
+        # print(set_str)
     sets_table['total_card_count'] = total_card_count
     sets_table['total_set_count'] = total_set_count
-    print("Total card count is {}, number of sets {}".format(total_card_count, total_set_count))
+    # print("Total card count is {}, number of sets {}".format(total_card_count, total_set_count))
     return sets_table
+
 
 # Get all cards from a specific set
 def get_set_cards(set_code):
-    req_url = SCRYFALL_URL + "/cards/search?order=set&q=set:" + set_code
-    card_data = get_request(req_url)
-    if not isinstance(card_data, dict):
-        w_warn("get_set_cards didn't have proper reply")
-        return False
-    set_cards_data = {}
+    card_data = []
+    has_more = True
+    page_number = 1
+    while has_more:
+        w_warn("get_set_cards fetching page {} for set {}".format(page_number, set_code))
+        # I had to recheck the doc twice to get EVERY card from sets, I think I did it
+        req_url = "{}/cards/search?order=set&q=set:{}&page={}&unique=prints&include_variations=true&include_extras=true".format(
+            SCRYFALL_URL, set_code, page_number)
+        data = get_request(req_url)
+        if not isinstance(data, dict):
+            w_warn("get_set_cards didn't have proper reply")
+            return False
+        if data['has_more']:
+            has_more = True
+            page_number = page_number + 1
+        else:
+            has_more = False
+        card_data = card_data + data['data']
+        print("card_data length is {}".format(len(card_data)))
+
     # HEADER = ["Card name", "#", "Rarity", "Image", "Oracle Text"]
-    retrieved_card_count = length(card_data['data'])
-    known_card_count = SET_DATA{}
-    for item in card_data['data']:
+    retrieved_card_count = len(card_data)
+    global SET_DATA
+    known_card_count = SET_DATA[set_code.lower()]['card_count']
+
+    if retrieved_card_count != known_card_count:
+        w_warn("Set {} has a discrepancy between known card count {} and computed one {}".format(set_code,
+                                                                                                 known_card_count,
+                                                                                                 retrieved_card_count))
+    set_cards_data = {}
+    for item in card_data:
         best_qual_img_url = 'None'
         for quality in IMG_QUALITY:
             if quality in item['image_uris']:
                 best_qual_img_url = item['image_uris'][quality]
         if best_qual_img_url != 'png':
-            w_warn("Card {} doesn't have best image quality".format(item['name']))
-        set_cards_data[item['name']] = ['name': item['name'], item['collector_number'], item['rarity'], best_qual_img_url, item['oracle_text']]
+            pass
+            # w_debug("Card {} doesn't have best image quality".format(item['name']))
+        set_cards_data[item['name']] = {'name': item['name'], 'number': item['collector_number'],
+                                        'rarity': item['rarity'], 'img': best_qual_img_url,
+                                        'oracle': item['oracle_text']}
 
-    print(set_cards_data)
+    # print(set_cards_data)
+    return set_cards_data
 
 
 # I get around 55012 cards with 607 sets
 SET_DATA = get_sets()
 
-
-
-get_set_cards('5ED')
-
+cards = get_set_cards('5ED')
+# print(cards)
