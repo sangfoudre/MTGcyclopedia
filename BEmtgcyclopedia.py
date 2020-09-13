@@ -8,12 +8,14 @@
 # IMPORTS
 #
 ########################################################################################################################
+import os
 import sys
 import json
 import time
 import pprint
 import socket
 import requests
+import urllib
 from urllib.parse import urlparse
 
 ########################################################################################################################
@@ -21,10 +23,9 @@ from urllib.parse import urlparse
 # CONSTANTS
 #
 ########################################################################################################################
-SCRYFALL_URL = "https://api.scryfall.com"
 
-# we're asked to wait 50-100 ms between 2 requests
-STAGGER_DELAY = "0.1"
+# Main API entry point
+SCRYFALL_URL = "https://api.scryfall.com"
 
 # debug messages won't print if False
 LOG_DEBUG = False
@@ -34,6 +35,9 @@ IMG_QUALITY = ["normal", "large", "png"]
 
 # global data on sets
 SET_DATA = ""
+
+# local data directory
+DATA_DIR = '/tmp/MTG'
 
 
 ########################################################################################################################
@@ -149,15 +153,30 @@ def get_sets():
         set_str = "Set {}, released {}, code {}, #cards {}".format(item['name'], item['released_at'], item['code'],
                                                                    str(item['card_count']))
 
-        # print(set_str)
+        print(set_str)
     sets_table['total_card_count'] = total_card_count
     sets_table['total_set_count'] = total_set_count
     # print("Total card count is {}, number of sets {}".format(total_card_count, total_set_count))
     return sets_table
 
 
+# private sub to wget an image
+def __write_card_img(card_url, card_path):
+    card_dir = os.path.dirname(card_path)
+    if not os.path.exists(card_dir):
+        w_warn("Creating path {}".format(card_dir))
+        os.makedirs(card_dir)
+    try:
+        w_debug('Trying to retrieve {} to store it in {}'.format(card_url, card_path))
+        urllib.request.urlretrieve(card_url, card_path)
+    except:
+        w_warn("request failed")
+        return False
+
+
 # Get all cards from a specific set
-def get_set_cards(set_code):
+def get_set_cards(set_code, write_to_disk=False):
+    set_code = set_code.lower()
     card_data = []
     has_more = True
     page_number = 1
@@ -181,7 +200,7 @@ def get_set_cards(set_code):
     # HEADER = ["Card name", "#", "Rarity", "Image", "Oracle Text"]
     retrieved_card_count = len(card_data)
     global SET_DATA
-    known_card_count = SET_DATA[set_code.lower()]['card_count']
+    known_card_count = SET_DATA[set_code]['card_count']
 
     if retrieved_card_count != known_card_count:
         w_warn("Set {} has a discrepancy between known card count {} and computed one {}".format(set_code,
@@ -193,19 +212,42 @@ def get_set_cards(set_code):
         for quality in IMG_QUALITY:
             if quality in item['image_uris']:
                 best_qual_img_url = item['image_uris'][quality]
+        card_img_extension = 'png'
         if best_qual_img_url != 'png':
-            pass
+            card_img_extension = 'jpg'
             # w_debug("Card {} doesn't have best image quality".format(item['name']))
+        oracle = ""
+        if 'oracle_text' in item.keys():
+            oracle = item['oracle_text']
+
+        if write_to_disk:
+            card_file_path = os.path.join(DATA_DIR, set_code, item['collector_number'] + '.' + card_img_extension)
+            # __write_card_img(best_qual_img_url, card_file_path)
         set_cards_data[item['name']] = {'name': item['name'], 'number': item['collector_number'],
                                         'rarity': item['rarity'], 'img': best_qual_img_url,
-                                        'oracle': item['oracle_text']}
+                                        'oracle': oracle, 'disk_img_path': card_file_path}
+
 
     # print(set_cards_data)
+    if write_to_disk:
+        set_file_path = os.path.join(DATA_DIR, set_code + '.json')
+        with open(set_file_path, "w") as set_file:
+            json.dump(set_cards_data, set_file)
+
     return set_cards_data
+
+
 
 
 # I get around 55012 cards with 607 sets
 SET_DATA = get_sets()
+pprint.pprint(SET_DATA)
 
-cards = get_set_cards('5ED')
-# print(cards)
+
+for set in SET_DATA.keys():
+    if isinstance(SET_DATA[set], dict):
+        print("SET IS {}".format(set))
+        get_set_cards(set, True)
+
+#cards = get_set_cards('5ED', True)
+#print(cards)
