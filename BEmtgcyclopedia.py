@@ -28,7 +28,7 @@ from urllib.parse import urlparse
 SCRYFALL_URL = "https://api.scryfall.com"
 
 # debug messages won't print if False
-LOG_DEBUG = False
+LOG_DEBUG = True
 
 # card imagery priority
 IMG_QUALITY = ["normal", "large", "png"]
@@ -208,10 +208,13 @@ def get_set_cards(set_code, write_to_disk=False):
                                                                                                  retrieved_card_count))
     set_cards_data = {}
     for item in card_data:
+        w_debug("get_set_cards iterating on set {} card {}".format(set_code, item['name']))
+
         best_qual_img_url = 'None'
         for quality in IMG_QUALITY:
             if quality in item['image_uris']:
                 best_qual_img_url = item['image_uris'][quality]
+#### We have an issue on znr set with dfc modal cards !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
         card_img_extension = 'png'
         if best_qual_img_url != 'png':
             card_img_extension = 'jpg'
@@ -223,6 +226,7 @@ def get_set_cards(set_code, write_to_disk=False):
         if write_to_disk:
             card_file_path = os.path.join(DATA_DIR, set_code, item['collector_number'] + '.' + card_img_extension)
             # __write_card_img(best_qual_img_url, card_file_path)
+
         set_cards_data[item['name']] = {'name': item['name'], 'number': item['collector_number'],
                                         'rarity': item['rarity'], 'img': best_qual_img_url,
                                         'oracle': oracle, 'disk_img_path': card_file_path}
