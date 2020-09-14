@@ -28,10 +28,13 @@ from urllib.parse import urlparse
 SCRYFALL_URL = "https://api.scryfall.com"
 
 # debug messages won't print if False
-LOG_DEBUG = True
+LOG_DEBUG = False
 
 # card imagery priority
 IMG_QUALITY = ["normal", "large", "png"]
+
+# turn off image download
+DL_IMG = False
 
 # global data on sets
 SET_DATA = ""
@@ -42,23 +45,50 @@ DATA_DIR = '/tmp/MTG'
 
 ########################################################################################################################
 #
-# COMMON FUNCTIONS
+# COMMON UNCTIONS
 #
 ########################################################################################################################
+
+# inspired by a snippet of code from Blender
+class logcolor:
+    DEBUG = "\033[96m"  # LightCyan
+    INFO = "\033[34m"  # Blue
+    WARN = '\033[33m'  # Yellow
+    ERROR = '\033[1m\033[31m'  # Red + Bold
+    CRIT = '\033[7m\033[31m'  # Red + Reversed
+    END = '\033[0m'  # Finishing syntax opened by color codes
+
+
 # debug message
 def w_debug(msg):
     if LOG_DEBUG:
         print("DEBUG: {}".format(msg))
 
 
+# info message
+def w_info(msg):
+    print(f"{logcolor.INFO}INFO:  {msg}{logcolor.END}")
+
+
 # warning message
 def w_warn(msg):
-    print("WARN:  {}".format(msg))
+    print(f"{logcolor.WARN}WARN:  {msg}{logcolor.END}")
+
+
+# error message
+def w_error(msg):
+    print(f"{logcolor.ERROR}ERROR: {msg}{logcolor.END}")
+
+
+# crit message
+def w_crit(msg):
+    print(f"{logcolor.CRIT}CRIT:  {msg}{logcolor.END}")
 
 
 # extract server address from url
 def add_from_url(url):
     if not ("https://" in url):
+        w_warn(f"add_from_url: No url given in the function '{url}'")
         return False
     else:
         p = urlparse(url)
@@ -77,29 +107,31 @@ def check_server_availability(addr):
         s.shutdown(2)
         return True
     except:
+        w_error("check_server_availability: server {} is not available".format(addr))
         return False
 
 
 # get function
 def get_request(url):
+    #time.sleep(0.1)
     w_debug("get_request received " + url)
 
     if not check_server_availability(SCRYFALL_URL):
-        w_warn("API server '" + SCRYFALL_URL + "' is not reachable")
+        w_warn("get_request: API server '" + SCRYFALL_URL + "' is not reachable")
         sys.exit(1)
     else:
-        w_debug("API server can be reached")
-        w_debug("Request will be " + url)
+        w_debug("get_request: API server can be reached")
+        w_debug("get_request: Request will be " + url)
         try:
             response = requests.get(url)
         except requests.exceptions.RequestException as e:
-            w_warn("Request failed with " + str(e))
+            w_warn("get_request: Request failed with " + str(e))
             sys.exit(1)
         if response.status_code != 200:
-            w_warn("Request failed, code wasn't 200")
+            w_warn("get_request: Request {} failed, code wasn't 200 but {}".format(url, response.status_code))
             return False
-        w_debug("Response from API server obtained")
-        w_debug(response)
+        w_debug("get_request: Response from API server obtained")
+        w_debug("get_request: ".format(response))
         return response.json()
 
 
@@ -120,32 +152,33 @@ def get_request(url):
 def get_bulk_descriptors():
     bulk_desc_data = get_request("https://api.scryfall.com/bulk-data")
     if not isinstance(bulk_desc_data, dict):
-        w_warn("get_bulk_descriptors didn't have proper reply")
+        w_warn("get_bulk_descriptors: didn't have proper reply")
         sys.exit(1)
     for item in bulk_desc_data['data']:
         prnt_str = item['name'] + " " + item['download_uri']
-        print(prnt_str)
-    # pprint.pprint(bulk_desc_data)
+        w_debug(prnt_str)
+        # if LOG_DEBUG:
+        # pprint.pprint(bulk_desc_data)
     return bulk_desc_data['data']
 
 
-total_card_count = 0
+total_card_count_from_global = 0
 
 
 # Get all sets with their properties
 def get_sets():
-    global total_card_count
+    global total_card_count_from_global
     total_set_count = 0
     sets_data = get_request("https://api.scryfall.com/sets")
 
     if not isinstance(sets_data, dict):
-        w_warn("get_sets didn't have proper reply")
+        w_warn("get_sets: no proper reply from request execution")
         return False
 
     sets_table = {}
     # header = ["Set name", "Release date", "Code", "Card count"]
     for item in sets_data['data']:
-        total_card_count = total_card_count + item['card_count']
+        total_card_count_from_global = total_card_count_from_global + item['card_count']
         total_set_count = total_set_count + 1
 
         sets_table[item['code']] = {'name': item['name'], 'released_at': item['released_at'], 'code': item['code'],
@@ -153,10 +186,15 @@ def get_sets():
         set_str = "Set {}, released {}, code {}, #cards {}".format(item['name'], item['released_at'], item['code'],
                                                                    str(item['card_count']))
 
-        print(set_str)
-    sets_table['total_card_count'] = total_card_count
+        w_debug("get_sets: ".format(set_str))
+    sets_table['total_card_count'] = total_card_count_from_global
     sets_table['total_set_count'] = total_set_count
-    # print("Total card count is {}, number of sets {}".format(total_card_count, total_set_count))
+    w_info("get_sets: Total card count is {}, number of sets {}".format(total_card_count_from_global, total_set_count))
+
+    set_file_path = os.path.join(DATA_DIR, 'allsets.json')
+    with open(set_file_path, "w") as set_file:
+        w_debug("get_sets: writing file {}".format(set_file_path))
+        json.dump(sets_table, set_file)
     return sets_table
 
 
@@ -164,13 +202,13 @@ def get_sets():
 def __write_card_img(card_url, card_path):
     card_dir = os.path.dirname(card_path)
     if not os.path.exists(card_dir):
-        w_warn("Creating path {}".format(card_dir))
+        w_debug("__write_card_img: Creating path {}".format(card_dir))
         os.makedirs(card_dir)
     try:
-        w_debug('Trying to retrieve {} to store it in {}'.format(card_url, card_path))
+        w_debug('__write_card_img: Trying to retrieve {} to store it in {}'.format(card_url, card_path))
         urllib.request.urlretrieve(card_url, card_path)
     except:
-        w_warn("request failed")
+        w_warn("__write_card_img: request to retrieve image failed")
         return False
 
 
@@ -181,13 +219,13 @@ def get_set_cards(set_code, write_to_disk=False):
     has_more = True
     page_number = 1
     while has_more:
-        w_warn("get_set_cards fetching page {} for set {}".format(page_number, set_code))
+        w_debug("get_set_cards: fetching page {} for set {}".format(page_number, set_code))
         # I had to recheck the doc twice to get EVERY card from sets, I think I did it
         req_url = "{}/cards/search?order=set&q=set:{}&page={}&unique=prints&include_variations=true&include_extras=true".format(
             SCRYFALL_URL, set_code, page_number)
         data = get_request(req_url)
         if not isinstance(data, dict):
-            w_warn("get_set_cards didn't have proper reply")
+            w_warn("get_set_cards: no proper reply from request")
             return False
         if data['has_more']:
             has_more = True
@@ -195,7 +233,7 @@ def get_set_cards(set_code, write_to_disk=False):
         else:
             has_more = False
         card_data = card_data + data['data']
-        print("card_data length is {}".format(len(card_data)))
+        w_debug("get_set_cards: card_data length is {}".format(len(card_data)))
 
     # HEADER = ["Card name", "#", "Rarity", "Image", "Oracle Text"]
     retrieved_card_count = len(card_data)
@@ -203,55 +241,94 @@ def get_set_cards(set_code, write_to_disk=False):
     known_card_count = SET_DATA[set_code]['card_count']
 
     if retrieved_card_count != known_card_count:
-        w_warn("Set {} has a discrepancy between known card count {} and computed one {}".format(set_code,
-                                                                                                 known_card_count,
-                                                                                                 retrieved_card_count))
+        w_warn(
+            "get_set_cards: Set {} has a discrepancy between known card count {} and computed one {}".format(set_code,
+                                                                                                             known_card_count,
+                                                                                                             retrieved_card_count))
     set_cards_data = {}
+    missing_images = []
     for item in card_data:
-        w_debug("get_set_cards iterating on set {} card {}".format(set_code, item['name']))
-
+        w_debug("get_set_cards: iterating on set {} card {}".format(set_code, item['name']))
         best_qual_img_url = 'None'
-        for quality in IMG_QUALITY:
-            if quality in item['image_uris']:
-                best_qual_img_url = item['image_uris'][quality]
-#### We have an issue on znr set with dfc modal cards !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+        #### We have an issue on znr set with dfc modal cards !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+        if 'image_uris' not in item.keys():
+            missing_images.append(item['collector_number'])
+
+            w_warn("get_set_cards: NO IMG FOUND set {} card {}, might be a dfc".format(set_code, item['name']))
+        else:
+            for quality in IMG_QUALITY:
+                if quality in item['image_uris']:
+                    best_qual_img_url = item['image_uris'][quality]
+
         card_img_extension = 'png'
         if best_qual_img_url != 'png':
             card_img_extension = 'jpg'
-            # w_debug("Card {} doesn't have best image quality".format(item['name']))
+            w_debug("get_set_cards: Card {} doesn't have best image quality".format(item['name']))
         oracle = ""
         if 'oracle_text' in item.keys():
             oracle = item['oracle_text']
 
         if write_to_disk:
             card_file_path = os.path.join(DATA_DIR, set_code, item['collector_number'] + '.' + card_img_extension)
-            # __write_card_img(best_qual_img_url, card_file_path)
+
+            if best_qual_img_url != 'None':
+                if DL_IMG:
+                    __write_card_img(best_qual_img_url, card_file_path)
 
         set_cards_data[item['name']] = {'name': item['name'], 'number': item['collector_number'],
                                         'rarity': item['rarity'], 'img': best_qual_img_url,
                                         'oracle': oracle, 'disk_img_path': card_file_path}
 
-
-    # print(set_cards_data)
+    missing_data = {set_code: missing_images}
+    global set_errors
+    set_errors['images'].append(missing_data)
+    w_debug("get_set_cards: {}".format(set_cards_data))
     if write_to_disk:
         set_file_path = os.path.join(DATA_DIR, set_code + '.json')
         with open(set_file_path, "w") as set_file:
+            w_debug("get_set_cards: writing file {}".format(set_file_path))
             json.dump(set_cards_data, set_file)
 
     return set_cards_data
 
 
-
-
 # I get around 55012 cards with 607 sets
 SET_DATA = get_sets()
-pprint.pprint(SET_DATA)
 
+set_errors = {'images': [], 'card_count': [], 'missing': []}
 
+total_card_count_from_sets = 0
+set_iter = 0
 for set in SET_DATA.keys():
+    set_iter = set_iter + 1
+    if not set_iter % 10:
+        w_info("__main__: Iterating set {} / {}".format(set_iter, len(SET_DATA)))
     if isinstance(SET_DATA[set], dict):
-        print("SET IS {}".format(set))
-        get_set_cards(set, True)
+        w_debug("__main__: SET IS {}".format(set))
+        sc = get_set_cards(set, True)
+        if not sc:
+            set_errors['missing'].append(set)
+            w_warn("__main__: Bad response for set {}".format(set))
+            continue
+        comp_card_count = len(sc)
+        bulk_card_count = SET_DATA[set]['card_count']
+        are_equals = comp_card_count == bulk_card_count
+        if not are_equals:
+            set_errors['card_count'].append({'set_code': set, 'comp_card_count': comp_card_count, 'bulk_card_count': bulk_card_count})
+            w_warn('__main__: Set {} has a computed card count of {}, bulk data said {}, this is {}'.format(set,
+                                                                                                            comp_card_count,
+                                                                                                            bulk_card_count,
+                                                                                                            are_equals))
+        total_card_count_from_sets = total_card_count_from_sets + comp_card_count
 
-#cards = get_set_cards('5ED', True)
-#print(cards)
+w_warn("__main__: We computed a total card count {}, bulk data said {}".format(total_card_count_from_sets,
+                                                                               total_card_count_from_global))
+
+pprint.pprint(set_errors)
+errors_file_path = os.path.join(DATA_DIR, 'errors.json')
+with open(errors_file_path, "w") as error_file:
+    w_debug("__main__: writing file {}".format(errors_file_path))
+    json.dump(set_errors, error_file)
+
+# cards = get_set_cards('5ED', True)
+# print(cards)
