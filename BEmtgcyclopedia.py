@@ -112,10 +112,7 @@ def check_server_availability(addr):
 
 
 # get function
-def get_request(url):
-    #time.sleep(0.1)
-    w_debug("get_request received " + url)
-
+def get_request(url, params):
     if not check_server_availability(SCRYFALL_URL):
         w_warn("get_request: API server '" + SCRYFALL_URL + "' is not reachable")
         sys.exit(1)
@@ -123,7 +120,10 @@ def get_request(url):
         w_debug("get_request: API server can be reached")
         w_debug("get_request: Request will be " + url)
         try:
-            response = requests.get(url)
+            if params:
+                response = requests.get(url, params=params)
+            else:
+                response = requests.get(url)
         except requests.exceptions.RequestException as e:
             w_warn("get_request: Request failed with " + str(e))
             sys.exit(1)
@@ -169,7 +169,7 @@ total_card_count_from_global = 0
 def get_sets():
     global total_card_count_from_global
     total_set_count = 0
-    sets_data = get_request("https://api.scryfall.com/sets")
+    sets_data = get_request("https://api.scryfall.com/sets", '')
 
     if not isinstance(sets_data, dict):
         w_warn("get_sets: no proper reply from request execution")
@@ -221,9 +221,10 @@ def get_set_cards(set_code, write_to_disk=False):
     while has_more:
         w_debug("get_set_cards: fetching page {} for set {}".format(page_number, set_code))
         # I had to recheck the doc twice to get EVERY card from sets, I think I did it
-        req_url = "{}/cards/search?order=set&q=set:{}&page={}&unique=prints&include_variations=true&include_extras=true".format(
-            SCRYFALL_URL, set_code, page_number)
-        data = get_request(req_url)
+        req_params = {'q': 'set:' + set_code, 'page': page_number, 'order': 'set', 'unique': 'prints',
+                      'include_variations': True, 'include_extras': True}
+        req_url = SCRYFALL_URL + '/cards/search'
+        data = get_request(req_url, req_params)
         if not isinstance(data, dict):
             w_warn("get_set_cards: no proper reply from request")
             return False
@@ -253,7 +254,7 @@ def get_set_cards(set_code, write_to_disk=False):
         #### We have an issue on znr set with dfc modal cards !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
         if 'image_uris' not in item.keys():
             missing_images.append(item['collector_number'])
-
+            print(missing_images)
             w_warn("get_set_cards: NO IMG FOUND set {} card {}, might be a dfc".format(set_code, item['name']))
         else:
             for quality in IMG_QUALITY:
@@ -268,20 +269,21 @@ def get_set_cards(set_code, write_to_disk=False):
         if 'oracle_text' in item.keys():
             oracle = item['oracle_text']
 
-        if write_to_disk:
-            card_file_path = os.path.join(DATA_DIR, set_code, item['collector_number'] + '.' + card_img_extension)
-
-            if best_qual_img_url != 'None':
-                if DL_IMG:
-                    __write_card_img(best_qual_img_url, card_file_path)
+        card_file_path = None
+        if best_qual_img_url != 'None':
+            if DL_IMG:
+                __write_card_img(best_qual_img_url, card_file_path)
+            if write_to_disk:
+                card_file_path = os.path.join(DATA_DIR, set_code, item['collector_number'] + '.' + card_img_extension)
 
         set_cards_data[item['name']] = {'name': item['name'], 'number': item['collector_number'],
                                         'rarity': item['rarity'], 'img': best_qual_img_url,
                                         'oracle': oracle, 'disk_img_path': card_file_path}
+    if len(missing_images):
+        missing_data = {set_code: missing_images}
+        global set_errors
+        set_errors['images'].append(missing_data)
 
-    missing_data = {set_code: missing_images}
-    global set_errors
-    set_errors['images'].append(missing_data)
     w_debug("get_set_cards: {}".format(set_cards_data))
     if write_to_disk:
         set_file_path = os.path.join(DATA_DIR, set_code + '.json')
@@ -314,7 +316,8 @@ for set in SET_DATA.keys():
         bulk_card_count = SET_DATA[set]['card_count']
         are_equals = comp_card_count == bulk_card_count
         if not are_equals:
-            set_errors['card_count'].append({'set_code': set, 'comp_card_count': comp_card_count, 'bulk_card_count': bulk_card_count})
+            set_errors['card_count'].append(
+                {'set_code': set, 'comp_card_count': comp_card_count, 'bulk_card_count': bulk_card_count})
             w_warn('__main__: Set {} has a computed card count of {}, bulk data said {}, this is {}'.format(set,
                                                                                                             comp_card_count,
                                                                                                             bulk_card_count,
