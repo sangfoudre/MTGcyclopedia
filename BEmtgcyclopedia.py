@@ -41,7 +41,7 @@ DL_IMG = False
 SET_DATA = ""
 
 # local data directory
-DATA_DIR = '/tmp/MTG'
+DATA_DIR = '/EXT/MTG'
 
 
 ########################################################################################################################
@@ -384,6 +384,17 @@ def get_all_cards_from_bulk():
     for card in bulk_data:
         card_count = card_count + 1
         card_data = {}
+
+        # So we are going to do extra work for some cards that has 2 faces one way or another
+        double_faces_layouts = ['adventure', 'art_series', 'double_faced_token', 'flip', 'modal_dfc', 'split',
+                                'transform']
+        if card['layout'] in double_faces_layouts:
+            if 'card_faces' not in card.keys():
+                w_error("Card {}/{} from set {} misses property card_faces".format(card['collector_number'], card['name'], card['set']))
+            else:
+                w_info("Card {}/{} in set {} is a double faced".format(card['collector_number'], card['name'], card['set']))
+
+
         all_props = True
         for prop in ['name', 'lang', 'released_at', 'layout', 'image_uris', 'mana_cost', 'cmc', 'type_line',
                      'oracle_text', 'colors', 'set', 'set_name', 'set_type', 'collector_number', 'rarity', 'artist',
@@ -394,6 +405,7 @@ def get_all_cards_from_bulk():
                 all_props = False
                 w_debug("Card {}/{} from set {} misses property {}".format(card['collector_number'], card['name'], card['set'], prop))
                 card_data[prop] = None
+
         set_code = card['set'].lower()
         all_cards_data[set_code].append(card_data)
         if not all_props:
@@ -401,14 +413,29 @@ def get_all_cards_from_bulk():
     w_info("Processed {} cards".format(card_count))
 
     reject_count = 0
+    rejects_without_null = {}
     for s in rejects.keys():
-        reject_count = reject_count + len(rejects[s])
-    w_info("Rejects count is {}".format(reject_count))
-    return {'all': all_cards_data, 'rejects': rejects}
+        if len(rejects[s]) != 0:
+            reject_count = reject_count + len(rejects[s])
+            rejects_without_null[s] = rejects[s]
 
+    w_info("Rejects count is {}".format(reject_count))
+    return {'all': all_cards_data, 'rejects': rejects_without_null}
+
+
+def rejects_intuition(rej_data):
+    reject_cat = {}
+    for card_set in rej_data.keys():
+        for card in rej_data[card_set]:
+            w_debug("Set {} card {}:{} type {}".format(card_set, card['collector_number'], card['name'], card['layout']))
+            print("|".join([card_set, card['collector_number'], card['name'], card['layout']]))
 
 def main():
     res = get_all_cards_from_bulk()
-    pprint.pprint(res['rejects'])
+    rejects_file_path = os.path.join(DATA_DIR, 'rejects.json')
+    with open(rejects_file_path, "w") as rejects_file:
+        w_debug("Writing file {}".format(rejects_file_path))
+        json.dump(res['rejects'], rejects_file)
+    # rejects_intuition(res['rejects'])
 
 main()
