@@ -2,6 +2,8 @@
 # -*- coding: utf-8 -*-
 
 # This is the backend, gathering data from scryfall.
+# TODO: handle properly doublefaced cards
+
 
 ########################################################################################################################
 #
@@ -12,6 +14,7 @@ import os
 import sys
 import json
 import time
+import pprint
 import socket
 import urllib
 import inspect
@@ -34,15 +37,20 @@ LOG_DEBUG = False
 # card imagery priority
 IMG_QUALITY = ["normal", "large", "png"]
 
-# turn off image download
-DL_IMG = False
-
 # global data on sets
 SET_DATA = ""
 
-# local data directory
-DATA_DIR = '/EXT/MTG'
 
+# turn off image download
+DL_IMG = False
+# local data directory
+DATA_DIR = ''
+if socket.gethostname() == 'Bougainville':
+    DATA_DIR = '/tmp/MTG'
+    DL_IMG = False
+elif socket.gethostname() == 'dazaralor':
+    DATA_DIR = '/BIG/MTG'
+    DL_IMG = True
 
 ########################################################################################################################
 #
@@ -151,6 +159,7 @@ def __write_card_img(card_url, card_path):
         w_debug('_Trying to retrieve {} to store it in {}'.format(card_url, card_path))
         urllib.request.urlretrieve(card_url, card_path)
     except:
+        w_warn('{} |=> {} failed'.format(card_url, card_path))
         w_warn("Request to retrieve image failed")
         return False
 
@@ -166,6 +175,41 @@ def __write_card_img(card_url, card_path):
 # open and load it
 # large file is made of an array of 55k cards with 58 properties
 # think about doubleface cards!
+
+total_card_count_from_global = 0
+
+
+# Get all sets with their properties
+def get_sets():
+    global total_card_count_from_global
+    total_set_count = 0
+    sets_data = get_request("https://api.scryfall.com/sets", '')
+
+    if not isinstance(sets_data, dict):
+        w_warn("No proper reply from request execution")
+        return False
+
+    sets_table = {}
+    # header = ["Set name", "Release date", "Code", "Card count"]
+    for item in sets_data['data']:
+        total_card_count_from_global = total_card_count_from_global + item['card_count']
+        total_set_count = total_set_count + 1
+
+        sets_table[item['code']] = {'name': item['name'], 'released_at': item['released_at'], 'code': item['code'],
+                                    'card_count': item['card_count']}
+        set_str = "Set {}, released {}, code {}, #cards {}".format(item['name'], item['released_at'], item['code'],
+                                                                   str(item['card_count']))
+
+        w_debug("{}".format(set_str))
+    sets_table['total_card_count'] = total_card_count_from_global
+    sets_table['total_set_count'] = total_set_count
+    # w_info("get_sets: Total card count is {}, number of sets {}".format(total_card_count_from_global, total_set_count))
+
+    set_file_path = os.path.join(DATA_DIR, 'allsets.json')
+    with open(set_file_path, "w") as set_file:
+        w_debug("Writing file {}".format(set_file_path))
+        json.dump(sets_table, set_file)
+    return sets_table
 
 
 # Fetch list of json files containing cards
@@ -211,10 +255,10 @@ def get_bulk_data():
 # Transform the heavy data into more digestible ones
 def get_all_cards_from_bulk():
     bulk_data = get_bulk_data()
-    sets_data = get_sets()
-    sets_list = sets_data.keys()
     all_cards_data = {}
     rejects = {}
+    sets_data = get_sets()
+    sets_list = sets_data.keys()
 
     for s in sets_list:
         all_cards_data[s] = []
@@ -234,13 +278,13 @@ def get_all_cards_from_bulk():
                     "Card {}/{} from set {} misses property card_faces".format(card['collector_number'], card['name'],
                                                                                card['set']))
             else:
-                w_info("Card {}/{} in set {} is a double faced".format(card['collector_number'], card['name'],
+                w_debug("Card {}/{} in set {} is a double faced".format(card['collector_number'], card['name'],
                                                                        card['set']))
 
         # TODO: We still need to fetch extra properties for these cards
 
         all_props = True
-        for prop in ['name', 'lang', 'released_at', 'layout', 'image_uris', 'mana_cost', 'cmc', 'type_line',
+        for prop in ['name', 'lang', 'released_at', 'layout', 'mana_cost', 'cmc', 'type_line',
                      'oracle_text', 'colors', 'set', 'set_name', 'set_type', 'collector_number', 'rarity', 'artist',
                      'frame']:
             if prop in card.keys():
@@ -252,18 +296,19 @@ def get_all_cards_from_bulk():
                 card_data[prop] = None
 
         # card imagery download
-        card_img_extension = 'png'
-        if best_qual_img_url != 'png':
-            card_img_extension = 'jpg'
-            w_debug("Card {} doesn't have best image quality".format(card['name']))
-        card_file_path = None
-        if best_qual_img_url != 'None':
-            if DL_IMG:
-                __write_card_img(best_qual_img_url, card_file_path)
-            if write_to_disk:
+        best_qual_img_url = 'None'
+        if 'image_uris' in card.keys():
+            for quality in IMG_QUALITY:
+                if quality in card['image_uris']:
+                    best_qual_img_url = card['image_uris'][quality]
+
+            card_img_extension = os.path.splitext(urlparse(best_qual_img_url).path.split('/')[-1])[1]
+
+            if best_qual_img_url != 'None':
+                card_data['image_url'] = best_qual_img_url
                 card_file_path = os.path.join(DATA_DIR, card['set'],
-                                              card['collector_number'] + '.' + card_img_extension)
-                card_data['img_file_path'] = card_file_path
+                                              card['collector_number'] + card_img_extension)
+                card_data['image_file_path'] = card_file_path
 
         set_code = card['set'].lower()
         all_cards_data[set_code].append(card_data)
@@ -291,6 +336,38 @@ def rejects_intuition(rej_data):
             print("|".join([card_set, card['collector_number'], card['name'], card['layout']]))
 
 
+def download_images(data):
+    for card_set in data.keys():
+        card_dir = os.path.join(DATA_DIR, card_set)
+        if not os.path.exists(card_dir):
+            w_debug("Creating path {}".format(card_dir))
+            os.makedirs(card_dir)
+        for card in data[card_set]:
+            try:
+                if 'image_url' not in card.keys():
+                    w_warn("Card {}:{}/{} lacks property 'image_url'".format(card_set, card['collector_number'], card['name']))
+                    continue
+                if 'image_file_path' not in card.keys():
+                    w_warn("Card {}:{}/{} lacks property 'image_file_path'".format(card_set, card['collector_number'], card['name']))
+                    continue
+                card_path = card['image_file_path']
+                card_url = card['image_url']
+                if not card_path or not card_url:
+                    w_warn("missing data for card")
+                    continue
+                w_info('_Trying to retrieve {} to store it in {}'.format(card_url, card_path))
+                r = requests.get(card_url, allow_redirects=True)
+                open(card_path, 'wb').write(r.content)
+
+                #urllib.request.urlretrieve(card_url, card_path)
+            except Exception as e:
+                w_crit(e)
+                pprint.pprint(card)
+                w_warn('{} |=> {} failed'.format(card_url, card_path))
+                w_warn("Request to retrieve image failed")
+                return False
+
+
 def main():
     res = get_all_cards_from_bulk()
     rejects_file_path = os.path.join(DATA_DIR, 'rejects.json')
@@ -303,7 +380,10 @@ def main():
         w_debug("Writing file {}".format(cards_file_path))
         json.dump(res['all'], cards_file)
 
-    # rejects_intuition(res['rejects'])
+    if DL_IMG:
+        w_info("Beginning image downloads")
+        download_images(res['all'])
+
 
 
 main()
