@@ -14,6 +14,10 @@
 # TODO: card density ?
 # TODO: set symbols, date, type,
 # TODO: card box with type, oracle, cmc, mana, rarity (with colored symbol)
+# TODO: compress file
+# TODO: scryfall link on images
+# TODO: set logo and information on dedicated page
+# TODO: footer: page nb, set, x/Y for each set, set symbol and code: "set_symbol setpage/settotalpage ???   set_logo  page/totalpage"
 
 ########################################################################################################################
 #
@@ -21,7 +25,6 @@
 #
 ########################################################################################################################
 
-import fpdf
 import time
 import socket
 
@@ -40,24 +43,8 @@ elif socket.gethostname() == 'dazaralor':
 
 ########################################################################################################################
 #
-# FUNCTIONS1
+# FUNCTIONS
 #
 ########################################################################################################################
 
-from fpdf import FPDF
 
-#pdf = FPDF()
-# formats in A4, A3, letter, legal and A5
-pdf = FPDF(orientation='P', unit='mm', format='A4')
-
-
-tstamp = time.strftime('%Y%m%d%H%M%S')
-pdf = FPDF()
-pdf.add_page()
-image_path = '/tmp/MTG/ath/1.png'
-pdf.image(image_path, x=10, y=8, w=100)
-pdf.set_font("Arial", size=12)
-# pdf.ln(85)  # move 85 down
-# pdf.cell(200, 10, txt="{}".format(image_path), ln=1)
-pdf_path = '/tmp/MTG/' + tstamp + '.pdf'
-pdf.output(pdf_path)
