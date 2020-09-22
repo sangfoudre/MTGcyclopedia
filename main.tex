@@ -1,0 +1,116 @@
+\documentclass[a4paper,12pt,twoside]{article}
+\usepackage{graphicx}
+\usepackage{tabularx}
+\usepackage[a4paper, left=1cm, right=1cm, top=17mm, bottom=20mm, total={19cm, 26cm}]{geometry}
+\usepackage{fontspec}
+\usepackage{fancyhdr}
+\usepackage[colorlinks=true,linkcolor=blue]{hyperref}
+
+
+\renewcommand*\contentsname{Set list}
+
+\begin{document}
+
+\setmainfont[Path=/EXT/BIG/_fonts]{Beleren2016-Bold.ttf}
+
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[LE,RO]{MTG Card Catalog}
+% fancy head has an icon per section
+\fancyfoot[LE,RO]{\leftmark}
+\fancyfoot[RE,LO]{Page \thepage}
+
+
+\title{MTG Card Catalog}
+\author{Proudly presented by \href{mailto:sangfoudre@gmail.com}{sangfoudre@gmail.com} with the help of \LaTeX, Python and \href{https://scryfall.com}{Scryfall}}
+\maketitle
+\newpage
+
+\tableofcontents
+
+
+%\maketitle
+
+% What the structure of the doc should be:
+% First pages with title, author, links..
+% Set index
+% foreach set:
+% on a new page set introduction (date, nb cards etc.)
+%   if enough free space, 1 or 2 row of cards
+%   then multiple 9 card pages
+%   then what's needed between 1 and 9 to end the set
+
+% stat page (number of card, set etc.)
+% card index, if possible with sets in it like [Card]: p388(set1), p 555(set2)
+
+%&#xe65f
+
+\pagebreak
+
+\section{ATH: Anthologies}
+\fancyhead[RE,LO]{\includegraphics[width=7mm]{logos/ath.jpg}}
+\graphicspath{{images/}}
+\pagebreak
+
+\begin{center}
+
+\begin{tabularx}{\textwidth}{ XXX }
+\includegraphics[width=58mm]{1.jpg} & \includegraphics[width=58mm]{2.jpg} & \includegraphics[width=58mm]{3.jpg} \\
+\includegraphics[width=58mm]{4.jpg} & \includegraphics[width=58mm]{5.jpg} & \includegraphics[width=58mm]{6.jpg} \\
+\includegraphics[width=58mm]{7.jpg} & \includegraphics[width=58mm]{8.jpg} & \includegraphics[width=58mm]{9.jpg} \\
+\end{tabularx}
+\newpage
+\begin{tabularx}{\textwidth}{ XXX }
+\includegraphics[width=58mm]{10.jpg} & \includegraphics[width=58mm]{11.jpg} & \includegraphics[width=58mm]{12.jpg} \\
+\includegraphics[width=58mm]{13.jpg} & \includegraphics[width=58mm]{14.jpg} & \includegraphics[width=58mm]{15.jpg} \\
+\includegraphics[width=58mm]{16.jpg} & \includegraphics[width=58mm]{17.jpg} & \includegraphics[width=58mm]{18.jpg} \\
+\end{tabularx}
+\newpage
+\begin{tabularx}{\textwidth}{ XXX }
+\includegraphics[width=58mm]{19.jpg} & \includegraphics[width=58mm]{20.jpg} & \includegraphics[width=58mm]{21.jpg} \\
+\includegraphics[width=58mm]{22.jpg} & \includegraphics[width=58mm]{23.jpg} & \includegraphics[width=58mm]{24.jpg} \\
+\includegraphics[width=58mm]{25.jpg} & \includegraphics[width=58mm]{26.jpg} & \includegraphics[width=58mm]{27.jpg} \\
+\end{tabularx}
+\end{center}
+
+% &#xe92a;
+\newpage
+\section{MMQ Mercadian Masques}
+\fancyhead[RE,LO]{\includegraphics[width=7mm]{logos/mmq.jpg}}
+\graphicspath{{apc/}}
+\newpage
+\begin{center}
+
+\begin{tabularx}{\textwidth}{ XXX }
+\includegraphics[width=58mm]{1.jpg} & \includegraphics[width=58mm]{2.jpg} & \includegraphics[width=58mm]{3.jpg} \\
+\includegraphics[width=58mm]{4.jpg} & \includegraphics[width=58mm]{5.jpg} & \includegraphics[width=58mm]{6.jpg} \\
+\includegraphics[width=58mm]{7.jpg} & \includegraphics[width=58mm]{8.jpg} & \includegraphics[width=58mm]{9.jpg} \\
+\end{tabularx}
+\newpage
+\begin{tabularx}{\textwidth}{ XXX }
+\includegraphics[width=58mm]{10.jpg} & \includegraphics[width=58mm]{11.jpg} & \includegraphics[width=58mm]{12.jpg} \\
+\includegraphics[width=58mm]{13.jpg} & \includegraphics[width=58mm]{14.jpg} & \includegraphics[width=58mm]{15.jpg} \\
+\includegraphics[width=58mm]{16.jpg} & \includegraphics[width=58mm]{17.jpg} & \includegraphics[width=58mm]{18.jpg} \\
+\end{tabularx}
+\newpage
+\begin{tabularx}{\textwidth}{ XXX }
+\includegraphics[width=58mm]{19.jpg} & \includegraphics[width=58mm]{20.jpg} & \includegraphics[width=58mm]{21.jpg} \\
+\includegraphics[width=58mm]{22.jpg} & \includegraphics[width=58mm]{23.jpg} & \includegraphics[width=58mm]{24.jpg} \\
+\includegraphics[width=58mm]{25.jpg} & \includegraphics[width=58mm]{26.jpg} & \includegraphics[width=58mm]{27.jpg} \\
+\end{tabularx}
+\end{center}
+
+
+
+
+
+
+
+
+
+
+
+
+
+\end{document}

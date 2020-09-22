@@ -196,7 +196,8 @@ def get_sets():
         total_set_count = total_set_count + 1
 
         sets_table[item['code']] = {'name': item['name'], 'released_at': item['released_at'], 'code': item['code'],
-                                    'card_count': item['card_count']}
+                                    'card_count': item['card_count'], 'icon_svg_uri': item['icon_svg_uri']}
+
         set_str = "Set {}, released {}, code {}, #cards {}".format(item['name'], item['released_at'], item['code'],
                                                                    str(item['card_count']))
 
@@ -368,22 +369,55 @@ def download_images(data):
                 return False
 
 
+# This sub aprses the set file to retrieve set icons
+def download_icons(setdata):
+    for cset in setdata.keys():
+        if not isinstance(setdata[cset], dict):
+            w_warn("{} is not a dict".format(cset))
+            continue
+        icon_dir = os.path.join(DATA_DIR, 'icons')
+        if not os.path.exists(icon_dir):
+            w_info("Creating path {}".format(icon_dir))
+            os.makedirs(icon_dir)
+        if 'icon_svg_uri' not in setdata[cset].keys():
+            w_warn("Set {} lacks icon".format(cset['name']))
+            continue
+        one_set = setdata[cset]
+        try:
+
+            icon_url = one_set['icon_svg_uri']
+            icon_filename = urlparse(icon_url).path.split('/')[-1]
+            icon_full_path = os.path.join(icon_dir, icon_filename)
+            w_debug('Trying to retrieve {} to store it in {}'.format(icon_url, icon_full_path))
+            r = requests.get(icon_url, allow_redirects=True)
+            open(icon_full_path, 'wb').write(r.content)
+
+        except Exception as e:
+            w_crit(e)
+            w_crit(cset)
+            pprint.pprint(one_set)
+            w_warn('{} |=> {} failed'.format(icon_url, icon_full_path))
+            w_warn("Request to retrieve icon failed")
+            return False
+
+
 def main():
-    res = get_all_cards_from_bulk()
-    rejects_file_path = os.path.join(DATA_DIR, 'rejects.json')
-    with open(rejects_file_path, "w") as rejects_file:
-        w_debug("Writing file {}".format(rejects_file_path))
-        json.dump(res['rejects'], rejects_file)
-
-    cards_file_path = os.path.join(DATA_DIR, 'all_cards_by_sets.json')
-    with open(cards_file_path, "w") as cards_file:
-        w_debug("Writing file {}".format(cards_file_path))
-        json.dump(res['all'], cards_file)
-
-    if DL_IMG:
-        w_info("Beginning image downloads")
-        download_images(res['all'])
-
+    # res = get_all_cards_from_bulk()
+    # rejects_file_path = os.path.join(DATA_DIR, 'rejects.json')
+    # with open(rejects_file_path, "w") as rejects_file:
+    #     w_debug("Writing file {}".format(rejects_file_path))
+    #     json.dump(res['rejects'], rejects_file)
+    #
+    # cards_file_path = os.path.join(DATA_DIR, 'all_cards_by_sets.json')
+    # with open(cards_file_path, "w") as cards_file:
+    #     w_debug("Writing file {}".format(cards_file_path))
+    #     json.dump(res['all'], cards_file)
+    #
+    # if DL_IMG:
+    #     w_info("Beginning image downloads")
+    #     download_images(res['all'])
+    set_data = get_sets()
+    download_icons(set_data)
 
 
 main()
