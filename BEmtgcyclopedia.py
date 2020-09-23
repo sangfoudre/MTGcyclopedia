@@ -46,10 +46,10 @@ DL_IMG = False
 # local data directory
 DATA_DIR = ''
 if socket.gethostname() == 'Bougainville':
-    DATA_DIR = '/tmp/MTG'
+    DATA_DIR = '/EXT/MTG'
     DL_IMG = False
 elif socket.gethostname() == 'dazaralor':
-    DATA_DIR = '/BIG/MTG'
+    DATA_DIR = '/EXT/MTG'
     DL_IMG = True
 
 ########################################################################################################################
@@ -195,8 +195,11 @@ def get_sets():
         total_card_count_from_global = total_card_count_from_global + item['card_count']
         total_set_count = total_set_count + 1
 
+        icon_filename = urlparse(item['icon_svg_uri']).path.split('/')[-1]
+        icon_fullpath = os.path.join(DATA_DIR, 'icons', item['code'], icon_filename)
+
         sets_table[item['code']] = {'name': item['name'], 'released_at': item['released_at'], 'code': item['code'],
-                                    'card_count': item['card_count'], 'icon_svg_uri': item['icon_svg_uri']}
+                                    'card_count': item['card_count'], 'icon_svg_uri': item['icon_svg_uri'], 'icon_fullpath': icon_fullpath}
 
         set_str = "Set {}, released {}, code {}, #cards {}".format(item['name'], item['released_at'], item['code'],
                                                                    str(item['card_count']))
@@ -328,6 +331,7 @@ def get_all_cards_from_bulk():
     return {'all': all_cards_data, 'rejects': rejects_without_null}
 
 
+# temp sub, to verify a hunch I had about some card layouts
 def rejects_intuition(rej_data):
     reject_cat = {}
     for card_set in rej_data.keys():
@@ -337,6 +341,7 @@ def rejects_intuition(rej_data):
             print("|".join([card_set, card['collector_number'], card['name'], card['layout']]))
 
 
+# Sub made to download every image (about 55k for about 85 GiB in max quality)
 def download_images(data):
     for card_set in data.keys():
         card_dir = os.path.join(DATA_DIR, card_set)
@@ -401,6 +406,8 @@ def download_icons(setdata):
             return False
     w_crit("Has downloaded {} icons".format(nbdl))
 
+
+# quite self-explanatory
 def main():
     # res = get_all_cards_from_bulk()
     # rejects_file_path = os.path.join(DATA_DIR, 'rejects.json')
@@ -417,7 +424,7 @@ def main():
     #     w_info("Beginning image downloads")
     #     download_images(res['all'])
     set_data = get_sets()
-    download_icons(set_data)
+    #download_icons(set_data)
 
 
 main()
