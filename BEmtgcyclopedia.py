@@ -371,27 +371,27 @@ def download_images(data):
 
 # This sub aprses the set file to retrieve set icons
 def download_icons(setdata):
+    nbdl = 0
     for cset in setdata.keys():
         if not isinstance(setdata[cset], dict):
             w_warn("{} is not a dict".format(cset))
             continue
-        icon_dir = os.path.join(DATA_DIR, 'icons')
+        one_set = setdata[cset]
+        icon_dir = os.path.join(DATA_DIR, 'icons', one_set['code'])
         if not os.path.exists(icon_dir):
             w_info("Creating path {}".format(icon_dir))
             os.makedirs(icon_dir)
-        if 'icon_svg_uri' not in setdata[cset].keys():
-            w_warn("Set {} lacks icon".format(cset['name']))
+        if 'icon_svg_uri' not in one_set.keys():
+            w_warn("Set {} lacks icon".format(one_set['name']))
             continue
-        one_set = setdata[cset]
         try:
-
             icon_url = one_set['icon_svg_uri']
             icon_filename = urlparse(icon_url).path.split('/')[-1]
             icon_full_path = os.path.join(icon_dir, icon_filename)
-            w_debug('Trying to retrieve {} to store it in {}'.format(icon_url, icon_full_path))
+            w_info('Trying to retrieve {} to store it in {}'.format(icon_url, icon_full_path))
             r = requests.get(icon_url, allow_redirects=True)
             open(icon_full_path, 'wb').write(r.content)
-
+            nbdl = nbdl + 1
         except Exception as e:
             w_crit(e)
             w_crit(cset)
@@ -399,7 +399,7 @@ def download_icons(setdata):
             w_warn('{} |=> {} failed'.format(icon_url, icon_full_path))
             w_warn("Request to retrieve icon failed")
             return False
-
+    w_crit("Has downloaded {} icons".format(nbdl))
 
 def main():
     # res = get_all_cards_from_bulk()

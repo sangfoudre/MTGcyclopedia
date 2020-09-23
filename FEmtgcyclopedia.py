@@ -47,4 +47,37 @@ elif socket.gethostname() == 'dazaralor':
 #
 ########################################################################################################################
 
+tex_header = '''
+\\documentclass[a4paper,12pt,twoside]{article}
+\\usepackage{graphicx}
+\\usepackage{tabularx}
+\\usepackage[a4paper, left=1cm, right=1cm, top=17mm, bottom=20mm, total={19cm, 26cm}]{geometry}
+\\usepackage{fontspec}
+\\usepackage{fancyhdr}
+\\usepackage[colorlinks=true,linkcolor=blue]{hyperref}
 
+\\renewcommand*\\contentsname{Set list}
+
+\\begin{document}
+
+\\setmainfont[Path=/EXT/BIG/MTG/fonts]{Beleren2016-Bold.ttf}
+
+\\pagestyle{fancy}
+\\fancyhf{}
+\\fancyhead[LE,RO]{MTG Card Catalog}
+% fancy head has an icon per section
+\\fancyfoot[LE,RO]{\\leftmark}
+\\fancyfoot[RE,LO]{Page \\thepage}
+
+
+\\title{MTG Card Catalog}
+\\author{Proudly presented by \\href{mailto:sangfoudre@gmail.com}{sangfoudre@gmail.com} with the help of \\LaTeX, Python and \\href{https://scryfall.com}{Scryfall}}
+\\maketitle
+\\newpage
+
+\\tableofcontents
+\\pagebreak
+
+'''
+
+print(tex_header)
