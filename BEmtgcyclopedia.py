@@ -3,7 +3,7 @@
 
 # This is the backend, gathering data from scryfall.
 # TODO: handle properly doublefaced cards
-
+# TODO: mass convert images, png to jpg, svg too, with lower size on disk and pdf files
 
 ########################################################################################################################
 #
@@ -44,12 +44,10 @@ SET_DATA = ""
 # turn off image download
 DL_IMG = False
 # local data directory
-DATA_DIR = ''
+DATA_DIR = '/EXT/MTG'
 if socket.gethostname() == 'Bougainville':
-    DATA_DIR = '/EXT/MTG'
     DL_IMG = False
 elif socket.gethostname() == 'dazaralor':
-    DATA_DIR = '/EXT/MTG'
     DL_IMG = True
 
 ########################################################################################################################
@@ -409,7 +407,7 @@ def download_icons(setdata):
 
 # quite self-explanatory
 def main():
-    # res = get_all_cards_from_bulk()
+    res = get_all_cards_from_bulk()
     # rejects_file_path = os.path.join(DATA_DIR, 'rejects.json')
     # with open(rejects_file_path, "w") as rejects_file:
     #     w_debug("Writing file {}".format(rejects_file_path))

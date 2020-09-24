@@ -29,7 +29,6 @@ import os
 import json
 import time
 import pprint
-import socket
 
 ########################################################################################################################
 #
@@ -37,12 +36,7 @@ import socket
 #
 ########################################################################################################################
 
-# local data directory
-DATA_DIR = ''
-if socket.gethostname() == 'Bougainville':
-    DATA_DIR = '/EXT/MTG'
-elif socket.gethostname() == 'dazaralor':
-    DATA_DIR = '/BIG/MTG'
+DATA_DIR = '/EXT/MTG'
 
 ########################################################################################################################
 #
@@ -51,14 +45,14 @@ elif socket.gethostname() == 'dazaralor':
 ########################################################################################################################
 
 # A doc is:
-# tex_begin
+# latex_document_begin
 # for cset in allsets:
 #    tex_set_begin
 #        every 9 card, tx
 #    tex_set_end
-# tex_end
+# latex_document_end
 
-tex_begin = \
+latex_document_begin = \
 '''\\documentclass[a4paper,12pt,twoside]{article}
 \\usepackage{graphicx}
 \\usepackage{tabularx}
@@ -91,7 +85,7 @@ tex_begin = \
 \\newpage
 '''
 
-tex_end = '''
+latex_document_end = '''
 \\end{document}
 '''
 
@@ -100,29 +94,39 @@ tex_end = '''
 # Set_logo
 # Set_imgpath
 
-tex_set_begin = '''
+latex_section_begin = '''
+
 \\section{%%%Set_string}
 \\fancyhead[RE,LO]{\includesvg[width=7mm]{%%%Set_logo}}
 \\graphicspath{{%%%Set_imgpath}}
 \\begin{center}
 \\includesvg[width=10cm]{%%%Set_logo}
+\\pagebreak
 '''
 
-tex_set_page_9c = '''
-\\begin{tabularx}{\textwidth}{ XXX }
-\\includegraphics[width=58mm]{1.jpg} & \includegraphics[width=58mm]{2.jpg} & \includegraphics[width=58mm]{3.jpg} \\
-\\includegraphics[width=58mm]{4.jpg} & \includegraphics[width=58mm]{5.jpg} & \includegraphics[width=58mm]{6.jpg} \\
-\\includegraphics[width=58mm]{7.jpg} & \includegraphics[width=58mm]{8.jpg} & \includegraphics[width=58mm]{9.jpg} \\
+latex_tab_begin = '''
+
+\\begin{tabularx}{\\textwidth}{ XXX }
+'''
+
+latex_row_item = '\\includegraphics[width=58mm]{%%%0}'
+
+PH_image_path = os.path.join(DATA_DIR, 'sets', 'PH.png')
+
+latex_page_end = '''
+
 \\end{tabularx}
 \\newpage
 '''
 
-tex_set_end = '''
+latex_section_end = '''
+
 \\end{center}
 \\pagebreak
 '''
 
 
+# Load card data in memory
 def load_data(set_list):
     if not isinstance(set_list, list):
         print("load_data did not receive a correct set list")
@@ -143,6 +147,7 @@ def load_data(set_list):
     return subset_data
 
 
+# load set data in memory
 def load_sets(set_list):
     if not isinstance(set_list, list):
         print("load_data did not receive a correct set list")
@@ -160,7 +165,7 @@ def make_latex_file():
     tstamp = time.strftime('%Y%m%d%H%M%S')
     out_file_path = os.path.join(DATA_DIR, tstamp + '-catalog.tex')
     out_file = open(out_file_path, "a")
-    out_file.write(tex_begin)
+    out_file.write(latex_document_begin)
 
     set_list = ['v10', 'v11', 'v12', 'drb', 'olgc']
     set_data = load_sets(set_list)
@@ -170,14 +175,39 @@ def make_latex_file():
         set_logo = set_data[cset]['icon_fullpath'].replace('.svg', '')
         set_imgpath = os.path.join(DATA_DIR, 'sets', cset)
 
-        mod_tex_set_begin = tex_set_begin.replace('%%%Set_string', set_str)
+        mod_tex_set_begin = latex_section_begin.replace('%%%Set_string', set_str)
         mod_tex_set_begin = mod_tex_set_begin.replace('%%%Set_logo', set_logo)
         mod_tex_set_begin = mod_tex_set_begin.replace('%%%Set_imgpath', set_imgpath)
 
         out_file.write(mod_tex_set_begin)
-        out_file.write(tex_set_end)
 
-    out_file.write(tex_end)
+        page_cards = []
+        for c in card_data[cset]:
+            c_path = (c['image_file_path']).replace('/EXT/MTG', '/EXT/MTG/sets')
+            page_cards.append(c_path)
+
+        # padding the list with blank card like image until card count is a multiple of 9
+        while not (len(page_cards) % 9):
+            page_cards.append(PH_image_path)
+
+        row_count = 0
+        while len(page_cards):
+            if row_count % 3 == 0:
+                out_file.write(latex_tab_begin)
+            row = latex_row_item.replace('%%%0', str(page_cards.pop(0)))
+            row = row + ' & '
+            row = row + latex_row_item.replace('%%%0', str(page_cards.pop(0)))
+            row = row + ' & '
+            row = row + latex_row_item.replace('%%%0', str(page_cards.pop(0)))
+            row = row + ' \\ \n'
+            out_file.write(row)
+            row_count = row_count + 1
+
+            if row_count % 3 == 0:
+                out_file.write(latex_page_end)
+        out_file.write(latex_section_end)
+
+    out_file.write(latex_document_end)
     out_file.close()
     return out_file_path
 
