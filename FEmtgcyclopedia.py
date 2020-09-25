@@ -170,7 +170,8 @@ def make_latex_file():
     out_file = open(out_file_path, "a")
     out_file.write(latex_document_begin)
 
-    set_list = ['v10', 'v11', 'v12', 'drb', 'olgc']
+    #set_list = ['v10', 'v11', 'v12', 'drb', 'olgc']
+    set_list = ['shm', 'lrw', 'tsp', 'plist', 'bfz', 'lea', 'akh', 'm15', 'ori']
     set_data = load_sets(set_list)
     card_data = load_data(set_list)
     for cset in set_list:
@@ -187,6 +188,9 @@ def make_latex_file():
 
         page_cards = []
         for c in card_data[cset]:
+            if 'image_file_path' not in c:
+                print('{} does not have associated image'.format(c['name']))
+                continue
             c_path = (c['image_file_path']).replace('/EXT/MTG', '/EXT/MTG/sets')
             page_cards.append(c_path)
 
