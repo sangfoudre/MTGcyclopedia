@@ -3,24 +3,25 @@
 
 # This is the backend, gathering data from scryfall.
 # TODO: handle properly doublefaced cards
+# TODO: reorganize data in directory, uniformize dir names
 # TODO: mass convert images, png to jpg, svg too, with lower size on disk and pdf files
 
+import inspect
+import json
 ########################################################################################################################
 #
 # IMPORTS
 #
 ########################################################################################################################
 import os
-import sys
-import json
-import time
 import pprint
 import socket
+import sys
+import time
 import urllib
-import inspect
-import requests
 from urllib.parse import urlparse
 
+import requests
 
 ########################################################################################################################
 #
@@ -40,7 +41,6 @@ IMG_QUALITY = ["normal", "large", "png"]
 # global data on sets
 SET_DATA = ""
 
-
 # turn off image download
 DL_IMG = False
 # local data directory
@@ -49,6 +49,7 @@ if socket.gethostname() == 'Bougainville':
     DL_IMG = False
 elif socket.gethostname() == 'dazaralor':
     DL_IMG = True
+
 
 ########################################################################################################################
 #
@@ -197,7 +198,8 @@ def get_sets():
         icon_fullpath = os.path.join(DATA_DIR, 'icons', item['code'], icon_filename)
 
         sets_table[item['code']] = {'name': item['name'], 'released_at': item['released_at'], 'code': item['code'],
-                                    'card_count': item['card_count'], 'icon_svg_uri': item['icon_svg_uri'], 'icon_fullpath': icon_fullpath}
+                                    'card_count': item['card_count'], 'icon_svg_uri': item['icon_svg_uri'],
+                                    'icon_fullpath': icon_fullpath}
 
         set_str = "Set {}, released {}, code {}, #cards {}".format(item['name'], item['released_at'], item['code'],
                                                                    str(item['card_count']))
@@ -281,7 +283,7 @@ def get_all_cards_from_bulk():
                                                                                card['set']))
             else:
                 w_debug("Card {}/{} in set {} is a double faced".format(card['collector_number'], card['name'],
-                                                                       card['set']))
+                                                                        card['set']))
 
         # TODO: We still need to fetch extra properties for these cards
 
@@ -349,10 +351,12 @@ def download_images(data):
         for card in data[card_set]:
             try:
                 if 'image_url' not in card.keys():
-                    w_warn("Card {}:{}/{} lacks property 'image_url'".format(card_set, card['collector_number'], card['name']))
+                    w_warn("Card {}:{}/{} lacks property 'image_url'".format(card_set, card['collector_number'],
+                                                                             card['name']))
                     continue
                 if 'image_file_path' not in card.keys():
-                    w_warn("Card {}:{}/{} lacks property 'image_file_path'".format(card_set, card['collector_number'], card['name']))
+                    w_warn("Card {}:{}/{} lacks property 'image_file_path'".format(card_set, card['collector_number'],
+                                                                                   card['name']))
                     continue
                 card_path = card['image_file_path']
                 card_url = card['image_url']
@@ -363,7 +367,7 @@ def download_images(data):
                 r = requests.get(card_url, allow_redirects=True)
                 open(card_path, 'wb').write(r.content)
 
-                #urllib.request.urlretrieve(card_url, card_path)
+                # urllib.request.urlretrieve(card_url, card_path)
             except Exception as e:
                 w_crit(e)
                 pprint.pprint(card)
@@ -422,7 +426,7 @@ def main():
     #     w_info("Beginning image downloads")
     #     download_images(res['all'])
     set_data = get_sets()
-    #download_icons(set_data)
+    # download_icons(set_data)
 
 
 main()

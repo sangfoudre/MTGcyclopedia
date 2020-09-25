@@ -18,6 +18,11 @@
 # TODO: scryfall link on images
 # TODO: set logo and information on dedicated page
 # TODO: footer: page nb, set, x/Y for each set, set symbol and code: "set_symbol setpage/settotalpage ???   set_logo  page/totalpage"
+# TODO: reimplement sort function for collector numbers and sets
+# TODO: double compilation for TOC
+# TODO: embed fonts, compress PDF
+# TODO: set data on 1st page of the section
+
 
 ########################################################################################################################
 #
@@ -45,8 +50,7 @@ PH_image_path = os.path.join(DATA_DIR, 'sets', 'PH.png')
 #
 ########################################################################################################################
 
-latex_document_begin = \
-'''\\documentclass[a4paper,12pt,twoside]{article}
+latex_document_begin = '''\\documentclass[a4paper,12pt,twoside]{article}
 \\usepackage{graphicx}
 \\usepackage{tabularx}
 \\usepackage[a4paper, left=1cm, right=1cm, top=17mm, bottom=20mm, total={19cm, 26cm}]{geometry}
@@ -77,14 +81,11 @@ latex_document_begin = \
 \\newpage
 '''
 
+
 latex_document_end = '''
 \\end{document}
 '''
 
-# 3 first things to replace, a string with set code and name, logo full path and ext img path
-# Set_string
-# Set_logo
-# Set_imgpath
 
 latex_section_begin = '''
 
@@ -96,11 +97,13 @@ latex_section_begin = '''
 \\pagebreak
 '''
 
+
 latex_section_end = '''
 
 \\end{center}
 \\pagebreak
 '''
+
 
 latex_tab_begin = '''
 
@@ -108,6 +111,7 @@ latex_tab_begin = '''
 '''
 
 latex_row_item = '\\includegraphics[width=58mm]{%%%0}'
+
 
 latex_tab_end = '''
 \\end{tabularx}
@@ -171,7 +175,8 @@ def make_latex_file():
     out_file.write(latex_document_begin)
 
     #set_list = ['v10', 'v11', 'v12', 'drb', 'olgc']
-    set_list = ['shm', 'lrw', 'tsp', 'plist', 'bfz', 'lea', 'akh', 'm15', 'ori']
+    #set_list = ['shm', 'lrw', 'tsp', 'plist', 'bfz', 'lea', 'akh', 'm15', 'ori']
+    set_list = ['mmq']
     set_data = load_sets(set_list)
     card_data = load_data(set_list)
     for cset in set_list:
@@ -187,16 +192,17 @@ def make_latex_file():
         out_file.write(mod_tex_set_begin)
 
         page_cards = []
-        for c in card_data[cset]:
+        for c in sorted(card_data[cset], key=lambda k: int(k['collector_number'])):
             if 'image_file_path' not in c:
                 print('{} does not have associated image'.format(c['name']))
                 continue
-            c_path = (c['image_file_path']).replace('/EXT/MTG', '/EXT/MTG/sets')
+            c_path = (c['image_file_path']) #.replace('/EXT/MTG', '/EXT/MTG/sets')
+            #c_path = (c['image_file_path']).replace('/EXT/MTG', '/tmp/conv')
+            c_path = c_path.replace('.png', '.jpg')
             page_cards.append(c_path)
 
         # padding the list with blank card like image until card count is a multiple of 9
 
-        bef = len(page_cards)
         pad_count = 0
         if len(page_cards) % 9 != 0:
             for i in range(1, 10 - len(page_cards) % 9):
@@ -226,6 +232,9 @@ def make_latex_file():
     out_file.close()
     return out_file_path
 
+
+def compile_latex_file(latex_file_path):
+    pass
 
 fp = make_latex_file()
 print("Latex file written to {}".format(fp))
