@@ -37,20 +37,13 @@ import pprint
 ########################################################################################################################
 
 DATA_DIR = '/EXT/MTG'
+PH_image_path = os.path.join(DATA_DIR, 'sets', 'PH.png')
 
 ########################################################################################################################
 #
-# FUNCTIONS
+# LATEX PARTS
 #
 ########################################################################################################################
-
-# A doc is:
-# latex_document_begin
-# for cset in allsets:
-#    tex_set_begin
-#        every 9 card, tx
-#    tex_set_end
-# latex_document_end
 
 latex_document_begin = \
 '''\\documentclass[a4paper,12pt,twoside]{article}
@@ -61,7 +54,6 @@ latex_document_begin = \
 \\usepackage{fancyhdr}
 \\usepackage[colorlinks=true,linkcolor=blue]{hyperref}
 \\usepackage{svg}
-
 \\renewcommand*\\contentsname{Set list}
 
 \\begin{document}
@@ -104,6 +96,12 @@ latex_section_begin = '''
 \\pagebreak
 '''
 
+latex_section_end = '''
+
+\\end{center}
+\\pagebreak
+'''
+
 latex_tab_begin = '''
 
 \\begin{tabularx}{\\textwidth}{ XXX }
@@ -111,7 +109,10 @@ latex_tab_begin = '''
 
 latex_row_item = '\\includegraphics[width=58mm]{%%%0}'
 
-PH_image_path = os.path.join(DATA_DIR, 'sets', 'PH.png')
+latex_tab_end = '''
+\\end{tabularx}
+'''
+
 
 latex_page_end = '''
 
@@ -119,11 +120,13 @@ latex_page_end = '''
 \\newpage
 '''
 
-latex_section_end = '''
 
-\\end{center}
-\\pagebreak
-'''
+
+########################################################################################################################
+#
+# FUNCTIONS
+#
+########################################################################################################################
 
 
 # Load card data in memory
@@ -179,6 +182,7 @@ def make_latex_file():
         mod_tex_set_begin = mod_tex_set_begin.replace('%%%Set_logo', set_logo)
         mod_tex_set_begin = mod_tex_set_begin.replace('%%%Set_imgpath', set_imgpath)
 
+        # modified version of latex_section_begin
         out_file.write(mod_tex_set_begin)
 
         page_cards = []
@@ -187,8 +191,14 @@ def make_latex_file():
             page_cards.append(c_path)
 
         # padding the list with blank card like image until card count is a multiple of 9
-        while not (len(page_cards) % 9):
-            page_cards.append(PH_image_path)
+
+        bef = len(page_cards)
+        pad_count = 0
+        if len(page_cards) % 9 != 0:
+            for i in range(1, 10 - len(page_cards) % 9):
+                page_cards.append(PH_image_path)
+                pad_count = pad_count + 1
+        aft = len(page_cards)
 
         row_count = 0
         while len(page_cards):
@@ -199,12 +209,13 @@ def make_latex_file():
             row = row + latex_row_item.replace('%%%0', str(page_cards.pop(0)))
             row = row + ' & '
             row = row + latex_row_item.replace('%%%0', str(page_cards.pop(0)))
-            row = row + ' \\ \n'
+            row = row + ' \\\\ \n'
             out_file.write(row)
             row_count = row_count + 1
 
             if row_count % 3 == 0:
                 out_file.write(latex_page_end)
+
         out_file.write(latex_section_end)
 
     out_file.write(latex_document_end)

@@ -1,56 +1,163 @@
-\documentclass[a4paper,12pt]{article}
-\usepackage[utf8]{inputenc}
+\documentclass[a4paper,12pt,twoside]{article}
 \usepackage{graphicx}
 \usepackage{tabularx}
 \usepackage[a4paper, left=1cm, right=1cm, top=17mm, bottom=20mm, total={19cm, 26cm}]{geometry}
+\usepackage{fontspec}
+\usepackage{fancyhdr}
+\usepackage[colorlinks=true,linkcolor=blue]{hyperref}
+\usepackage{svg}
 
-
-%\title{MTG card catalog}
-%\author{sangfoudre\thanks{sangfoudre@gmail.com}}
+\renewcommand*\contentsname{Set list}
 
 \begin{document}
 
-%\maketitle
+\fontspec [ Path = /EXT/MTG/fonts/ ]{Beleren2016-Bold.ttf}
+\setmainfont{Beleren2016-Bold.ttf}
 
-% What the structure of the doc should be:
-% First pages with title, author, links..
-% Set index
-
-
-% foreach set:
-% on a new page set introduction (date, nb cards etc.)
-%   if enough free space, 1 or 2 row of cards
-%   then multiple 9 card pages
-%   then what's needed between 1 and 9 to end the set
-
-% stat page (number of card, set etc.)
-% card index, if possible with sets in it like [Card]: p388(set1), p 555(set2)
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[LE,RO]{MTG Card Catalog}
+% fancy head has an icon per section
+\fancyfoot[LE,RO]{\leftmark}
+\fancyfoot[RE,LO]{Page \thepage}
 
 
-
-
-
-
+\title{MTG Card Catalog}
+\author{Proudly presented by \href{mailto:sangfoudre@gmail.com}{sangfoudre@gmail.com} with the help of \LaTeX, Python and \href{https://scryfall.com}{Scryfall}}
+\maketitle
+\newpage
+\tableofcontents{}
 \newpage
 \begin{center}
 
+
+\section{V10: From the Vault: Relics}
+\fancyhead[RE,LO]{\includesvg[width=7mm]{/EXT/MTG/icons/v10/v10}}
+\graphicspath{{/EXT/MTG/sets/v10}}
+\includesvg[width=10cm]{/EXT/MTG/icons/v10/v10}
+\pagebreak
+
+
 \begin{tabularx}{\textwidth}{ XXX }
-\includegraphics[width=58mm]{1.png} & \includegraphics[width=58mm]{2.png} & \includegraphics[width=58mm]{3.png} \\
-\includegraphics[width=58mm]{4.png} & \includegraphics[width=58mm]{5.png} & \includegraphics[width=58mm]{6.png} \\
-\includegraphics[width=58mm]{7.png} & \includegraphics[width=58mm]{8.png} & \includegraphics[width=58mm]{9.png} \\
+\includegraphics[width=58mm]{/EXT/MTG/sets/v10/1.png} & \includegraphics[width=58mm]{/EXT/MTG/sets/v10/10.png} & \includegraphics[width=58mm]{/EXT/MTG/sets/v10/11.png} \\
+\includegraphics[width=58mm]{/EXT/MTG/sets/v10/12.png} & \includegraphics[width=58mm]{/EXT/MTG/sets/v10/13.png} & \includegraphics[width=58mm]{/EXT/MTG/sets/v10/14.png} \\
+\includegraphics[width=58mm]{/EXT/MTG/sets/v10/15.png} & \includegraphics[width=58mm]{/EXT/MTG/sets/v10/2.png} & \includegraphics[width=58mm]{/EXT/MTG/sets/v10/3.png} \\
+
+
 \end{tabularx}
 \newpage
+
+
 \begin{tabularx}{\textwidth}{ XXX }
-\includegraphics[width=58mm]{10.png} & \includegraphics[width=58mm]{11.png} & \includegraphics[width=58mm]{12.png} \\
-\includegraphics[width=58mm]{13.png} & \includegraphics[width=58mm]{14.png} & \includegraphics[width=58mm]{15.png} \\
-\includegraphics[width=58mm]{16.png} & \includegraphics[width=58mm]{17.png} & \includegraphics[width=58mm]{18.png} \\
+\includegraphics[width=58mm]{/EXT/MTG/sets/v10/4.png} & \includegraphics[width=58mm]{/EXT/MTG/sets/v10/5.png} & \includegraphics[width=58mm]{/EXT/MTG/sets/v10/6.png} \\
+\includegraphics[width=58mm]{/EXT/MTG/sets/v10/7.png} & \includegraphics[width=58mm]{/EXT/MTG/sets/v10/8.png} & \includegraphics[width=58mm]{/EXT/MTG/sets/v10/9.png} \\
+\end{tabularx}
+
+
+\pagebreak
+
+
+\section{V11: From the Vault: Legends}
+\fancyhead[RE,LO]{\includesvg[width=7mm]{/EXT/MTG/icons/v11/v11}}
+\graphicspath{{/EXT/MTG/sets/v11}}
+\includesvg[width=10cm]{/EXT/MTG/icons/v11/v11}
+\pagebreak
+
+
+\begin{tabularx}{\textwidth}{ XXX }
+\includegraphics[width=58mm]{/EXT/MTG/sets/v11/1.png} & \includegraphics[width=58mm]{/EXT/MTG/sets/v11/10.png} & \includegraphics[width=58mm]{/EXT/MTG/sets/v11/11.png} \\
+\includegraphics[width=58mm]{/EXT/MTG/sets/v11/12.png} & \includegraphics[width=58mm]{/EXT/MTG/sets/v11/13.png} & \includegraphics[width=58mm]{/EXT/MTG/sets/v11/14.png} \\
+\includegraphics[width=58mm]{/EXT/MTG/sets/v11/15.png} & \includegraphics[width=58mm]{/EXT/MTG/sets/v11/2.png} & \includegraphics[width=58mm]{/EXT/MTG/sets/v11/3.png} \\
+
+
 \end{tabularx}
 \newpage
+
+
 \begin{tabularx}{\textwidth}{ XXX }
-\includegraphics[width=58mm]{19.png} & \includegraphics[width=58mm]{20.png} & \includegraphics[width=58mm]{21.png} \\
-\includegraphics[width=58mm]{22.png} & \includegraphics[width=58mm]{23.png} & \includegraphics[width=58mm]{24.png} \\
-\includegraphics[width=58mm]{25.png} & \includegraphics[width=58mm]{26.png} & \includegraphics[width=58mm]{27.png} \\
+\includegraphics[width=58mm]{/EXT/MTG/sets/v11/4.png} & \includegraphics[width=58mm]{/EXT/MTG/sets/v11/5.png} & \includegraphics[width=58mm]{/EXT/MTG/sets/v11/6.png} \\
+\includegraphics[width=58mm]{/EXT/MTG/sets/v11/7.png} & \includegraphics[width=58mm]{/EXT/MTG/sets/v11/8.png} & \includegraphics[width=58mm]{/EXT/MTG/sets/v11/9.png} \\
 \end{tabularx}
+
+
+\pagebreak
+
+
+\section{V12: From the Vault: Realms}
+\fancyhead[RE,LO]{\includesvg[width=7mm]{/EXT/MTG/icons/v12/v12}}
+\graphicspath{{/EXT/MTG/sets/v12}}
+\includesvg[width=10cm]{/EXT/MTG/icons/v12/v12}
+\pagebreak
+
+
+\begin{tabularx}{\textwidth}{ XXX }
+\includegraphics[width=58mm]{/EXT/MTG/sets/v12/1.png} & \includegraphics[width=58mm]{/EXT/MTG/sets/v12/10.png} & \includegraphics[width=58mm]{/EXT/MTG/sets/v12/11.png} \\
+\includegraphics[width=58mm]{/EXT/MTG/sets/v12/12.png} & \includegraphics[width=58mm]{/EXT/MTG/sets/v12/13.png} & \includegraphics[width=58mm]{/EXT/MTG/sets/v12/14.png} \\
+\includegraphics[width=58mm]{/EXT/MTG/sets/v12/15.png} & \includegraphics[width=58mm]{/EXT/MTG/sets/v12/2.png} & \includegraphics[width=58mm]{/EXT/MTG/sets/v12/3.png} \\
+
+
+\end{tabularx}
+\newpage
+
+
+\begin{tabularx}{\textwidth}{ XXX }
+\includegraphics[width=58mm]{/EXT/MTG/sets/v12/4.png} & \includegraphics[width=58mm]{/EXT/MTG/sets/v12/5.png} & \includegraphics[width=58mm]{/EXT/MTG/sets/v12/6.png} \\
+\includegraphics[width=58mm]{/EXT/MTG/sets/v12/7.png} & \includegraphics[width=58mm]{/EXT/MTG/sets/v12/8.png} & \includegraphics[width=58mm]{/EXT/MTG/sets/v12/9.png} \\
+
+
+\pagebreak
+
+
+\section{DRB: From the Vault: Dragons}
+\fancyhead[RE,LO]{\includesvg[width=7mm]{/EXT/MTG/icons/drb/drb}}
+\graphicspath{{/EXT/MTG/sets/drb}}
+\includesvg[width=10cm]{/EXT/MTG/icons/drb/drb}
+\pagebreak
+
+
+\begin{tabularx}{\textwidth}{ XXX }
+\includegraphics[width=58mm]{/EXT/MTG/sets/drb/1.png} & \includegraphics[width=58mm]{/EXT/MTG/sets/drb/10.png} & \includegraphics[width=58mm]{/EXT/MTG/sets/drb/11.png} \\
+\includegraphics[width=58mm]{/EXT/MTG/sets/drb/12.png} & \includegraphics[width=58mm]{/EXT/MTG/sets/drb/13.png} & \includegraphics[width=58mm]{/EXT/MTG/sets/drb/14.png} \\
+\includegraphics[width=58mm]{/EXT/MTG/sets/drb/15.png} & \includegraphics[width=58mm]{/EXT/MTG/sets/drb/2.png} & \includegraphics[width=58mm]{/EXT/MTG/sets/drb/3.png} \\
+\end{tabularx}
+\newpage
+
+
+\begin{tabularx}{\textwidth}{ XXX }
+\includegraphics[width=58mm]{/EXT/MTG/sets/drb/4.png} & \includegraphics[width=58mm]{/EXT/MTG/sets/drb/5.png} & \includegraphics[width=58mm]{/EXT/MTG/sets/drb/6.png} \\
+\includegraphics[width=58mm]{/EXT/MTG/sets/drb/7.png} & \includegraphics[width=58mm]{/EXT/MTG/sets/drb/8.png} & \includegraphics[width=58mm]{/EXT/MTG/sets/drb/9.png} \\
+\end{tabularx}
+
+
+\pagebreak
+
+
+\section{OLGC: Legacy Championship}
+\fancyhead[RE,LO]{\includesvg[width=7mm]{/EXT/MTG/icons/olgc/pmei}}
+\graphicspath{{/EXT/MTG/sets/olgc}}
+\includesvg[width=10cm]{/EXT/MTG/icons/olgc/pmei}
+\pagebreak
+
+
+\begin{tabularx}{\textwidth}{ XXX }
+\includegraphics[width=58mm]{/EXT/MTG/sets/olgc/2011.png} & \includegraphics[width=58mm]{/EXT/MTG/sets/olgc/2012.png} & \includegraphics[width=58mm]{/EXT/MTG/sets/olgc/2013.png} \\
+\includegraphics[width=58mm]{/EXT/MTG/sets/olgc/2014.png} & \includegraphics[width=58mm]{/EXT/MTG/sets/olgc/2015.png} & \includegraphics[width=58mm]{/EXT/MTG/sets/olgc/2016EU.png} \\
+\includegraphics[width=58mm]{/EXT/MTG/sets/olgc/2016NA.png} & \includegraphics[width=58mm]{/EXT/MTG/sets/olgc/2017EU.png} & \includegraphics[width=58mm]{/EXT/MTG/sets/olgc/2017NA.png} \\
+
+
+\end{tabularx}
+\newpage
+
+
+\begin{tabularx}{\textwidth}{ XXX }
+\includegraphics[width=58mm]{/EXT/MTG/sets/olgc/2018.png} & \includegraphics[width=58mm]{/EXT/MTG/sets/olgc/2018A.png} & \includegraphics[width=58mm]{/EXT/MTG/sets/olgc/2018NA.png} \\
+\includegraphics[width=58mm]{/EXT/MTG/sets/olgc/2019.png} & \includegraphics[width=58mm]{/EXT/MTG/sets/olgc/2019A.png} & \includegraphics[width=58mm]{/EXT/MTG/sets/olgc/2019NA.png} \\
+\end{tabularx}
+
+
+\pagebreak
+
+
 \end{center}
 
 \end{document}
