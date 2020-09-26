@@ -197,9 +197,21 @@ def get_sets():
         icon_filename = urlparse(item['icon_svg_uri']).path.split('/')[-1]
         icon_fullpath = os.path.join(DATA_DIR, 'icons', item['code'], icon_filename)
 
+        block = ""
+        if 'block' in item.keys():
+            block = item['block']
+        block_code = ""
+        if 'block_code' in item.keys():
+            block_code = item['block_code']
+        parent_set_code = ""
+        if 'parent_set_code' in item.keys():
+            parent_set_code = item['parent_set_code']
+
         sets_table[item['code']] = {'name': item['name'], 'released_at': item['released_at'], 'code': item['code'],
                                     'card_count': item['card_count'], 'icon_svg_uri': item['icon_svg_uri'],
-                                    'icon_fullpath': icon_fullpath}
+                                    'icon_fullpath': icon_fullpath, 'set_type': item['set_type'],
+                                    'block': block, 'block_code': block_code,
+                                    'digital': item['digital'], 'parent_set_code': parent_set_code}
 
         set_str = "Set {}, released {}, code {}, #cards {}".format(item['name'], item['released_at'], item['code'],
                                                                    str(item['card_count']))
@@ -209,7 +221,7 @@ def get_sets():
     sets_table['total_set_count'] = total_set_count
     # w_info("get_sets: Total card count is {}, number of sets {}".format(total_card_count_from_global, total_set_count))
 
-    set_file_path = os.path.join(DATA_DIR, 'allsets.json')
+    set_file_path = os.path.join(DATA_DIR, 'metadata', 'all_sets.json')
     with open(set_file_path, "w") as set_file:
         w_debug("Writing file {}".format(set_file_path))
         json.dump(sets_table, set_file)
@@ -231,7 +243,7 @@ def get_bulk_descriptors():
 # We gather json file with bulk data, these files are 100 MB+
 def get_bulk_data():
     # bulk descriptors give an uri for multiple files with variously exhaustive content
-    bulk_file_path = os.path.join(DATA_DIR, "bulk_default_cards.json")
+    bulk_file_path = os.path.join(DATA_DIR, 'metadata', "bulk_default_cards.json")
 
     if not os.path.exists(bulk_file_path) or (time.time() - os.path.getctime(bulk_file_path) > 86400):
         w_info("Bulk data doesn't exist or is too old")
@@ -302,7 +314,7 @@ def get_all_cards_from_bulk():
         # card imagery download
         best_qual_img_url = 'None'
         if 'image_uris' in card.keys():
-            for quality in IMG_QUALITY:
+            for quality in reversed(IMG_QUALITY):
                 if quality in card['image_uris']:
                     best_qual_img_url = card['image_uris'][quality]
 
@@ -310,7 +322,7 @@ def get_all_cards_from_bulk():
 
             if best_qual_img_url != 'None':
                 card_data['image_url'] = best_qual_img_url
-                card_file_path = os.path.join(DATA_DIR, card['set'],
+                card_file_path = os.path.join(DATA_DIR, 'sets', card['set'],
                                               card['collector_number'] + card_img_extension)
                 card_data['image_file_path'] = card_file_path
 
@@ -344,7 +356,7 @@ def rejects_intuition(rej_data):
 # Sub made to download every image (about 55k for about 85 GiB in max quality)
 def download_images(data):
     for card_set in data.keys():
-        card_dir = os.path.join(DATA_DIR, card_set)
+        card_dir = os.path.join(DATA_DIR, 'sets', card_set)
         if not os.path.exists(card_dir):
             w_debug("Creating path {}".format(card_dir))
             os.makedirs(card_dir)
@@ -364,10 +376,10 @@ def download_images(data):
                     w_warn("missing data for card")
                     continue
                 w_info('_Trying to retrieve {} to store it in {}'.format(card_url, card_path))
+
                 r = requests.get(card_url, allow_redirects=True)
                 open(card_path, 'wb').write(r.content)
 
-                # urllib.request.urlretrieve(card_url, card_path)
             except Exception as e:
                 w_crit(e)
                 pprint.pprint(card)
@@ -376,7 +388,7 @@ def download_images(data):
                 return False
 
 
-# This sub aprses the set file to retrieve set icons
+# This sub parses the set file to retrieve set icons
 def download_icons(setdata):
     nbdl = 0
     for cset in setdata.keys():
@@ -411,13 +423,18 @@ def download_icons(setdata):
 
 # quite self-explanatory
 def main():
+    for subdir in ['icons', 'fonts', 'metadata', 'sets', 'conv']:
+        subpath = os.path.join(DATA_DIR, subdir)
+        if not os.path.exists(subpath):
+            os.mkdir(subpath)
+
     res = get_all_cards_from_bulk()
     # rejects_file_path = os.path.join(DATA_DIR, 'rejects.json')
     # with open(rejects_file_path, "w") as rejects_file:
     #     w_debug("Writing file {}".format(rejects_file_path))
     #     json.dump(res['rejects'], rejects_file)
     #
-    # cards_file_path = os.path.join(DATA_DIR, 'all_cards_by_sets.json')
+    # cards_file_path = os.path.join(DATA_DIR, 'metadata', 'all_cards_by_sets.json')
     # with open(cards_file_path, "w") as cards_file:
     #     w_debug("Writing file {}".format(cards_file_path))
     #     json.dump(res['all'], cards_file)

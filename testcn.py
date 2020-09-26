@@ -47,4 +47,9 @@ for root, dirs, files in os.walk(IMG_DIR):
         if not re.match(pattern, file_name):
             if not file_name in COL_NUM_EXCEPTIONS:
                 COL_NUM_EXCEPTIONS.append(file_name)
-print(sorted(COL_NUM_EXCEPTIONS))
+
+with open('/EXT/MTG/nonnumcn.txt', "w") as fh:
+    for i in sorted(COL_NUM_EXCEPTIONS):
+        fh.write(str(i) + '\n')
+
+

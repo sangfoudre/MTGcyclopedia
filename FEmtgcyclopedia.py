@@ -31,6 +31,7 @@
 ########################################################################################################################
 
 import os
+import re
 import json
 import time
 import pprint
@@ -87,11 +88,25 @@ latex_document_end = '''
 '''
 
 
-latex_section_begin = '''
+latex_section_begin_1 = '''
 
 \\section{%%%Set_string}
-\\fancyhead[RE,LO]{\includesvg[width=7mm]{%%%Set_logo}}
+\\fancyhead[RE,LO]{\includesvg[height=7mm]{%%%Set_logo}}
 \\graphicspath{{%%%Set_imgpath}}
+
+'''
+
+latex_section_begin_2 = '''
+\\begin{tabular}{ ll }
+Set name & %%%Set_name \\\\
+Set code & %%%Set_code \\\\
+Release date & %%%Release_date \\\\
+Number of cards & %%%Card_count \\\\
+Set type & %%%Set_type %%%digital \\\\
+\\end{tabular}
+'''
+
+latex_section_begin_3 = '''
 \\begin{center}
 \\includesvg[width=10cm]{%%%Set_logo}
 \\pagebreak
@@ -158,7 +173,7 @@ def load_data(set_list):
 def load_sets(set_list):
     if not isinstance(set_list, list):
         print("load_data did not receive a correct set list")
-    sets_file = os.path.join(DATA_DIR, 'metadata', 'allsets.json')
+    sets_file = os.path.join(DATA_DIR, 'metadata', 'all_sets.json')
     all_sets_data = json.loads(open(sets_file, "r").read())
     subset_data = {}
     for cset in sorted(set_list):
@@ -174,26 +189,52 @@ def make_latex_file():
     out_file = open(out_file_path, "a")
     out_file.write(latex_document_begin)
 
-    #set_list = ['v10', 'v11', 'v12', 'drb', 'olgc']
-    #set_list = ['shm', 'lrw', 'tsp', 'plist', 'bfz', 'lea', 'akh', 'm15', 'ori']
-    set_list = ['mmq']
+    set_list = ['v10', 'v11', 'v12', 'drb', 'olgc', 'shm', 'lrw', 'tsp', 'plist', 'bfz', 'lea', 'akh', 'm15', 'ori', 'mmq']
     set_data = load_sets(set_list)
     card_data = load_data(set_list)
+
     for cset in set_list:
         set_str = set_data[cset]['code'].upper() + ": " + set_data[cset]['name']
         set_logo = set_data[cset]['icon_fullpath'].replace('.svg', '')
         set_imgpath = os.path.join(DATA_DIR, 'sets', cset)
 
-        mod_tex_set_begin = latex_section_begin.replace('%%%Set_string', set_str)
+        mod_tex_set_begin = latex_section_begin_1.replace('%%%Set_string', set_str)
         mod_tex_set_begin = mod_tex_set_begin.replace('%%%Set_logo', set_logo)
         mod_tex_set_begin = mod_tex_set_begin.replace('%%%Set_imgpath', set_imgpath)
 
         # modified version of latex_section_begin
         out_file.write(mod_tex_set_begin)
+        #
+        # latex_section_begin_2 = '''
+        # Set name: %%%Set_name
+        # Set code: %%%Set_code
+        # Release date: %%%Release_date
+        # Number of cards: %%%Card_count
+        # Set type: %%%Set_type %%%digital
+        # '''
+
+        mod_tex_set_middle = latex_section_begin_2.replace('%%%Set_name', set_data[cset]['name'])
+        mod_tex_set_middle = mod_tex_set_middle.replace('%%%Set_code', set_data[cset]['code'])
+        mod_tex_set_middle = mod_tex_set_middle.replace('%%%Release_date', set_data[cset]['released_at'])
+        mod_tex_set_middle = mod_tex_set_middle.replace('%%%Card_count', str(set_data[cset]['card_count']))
+        mod_tex_set_middle = mod_tex_set_middle.replace('%%%Set_type', set_data[cset]['set_type'])
+        if set_data[cset]['digital']:
+            mod_tex_set_middle = mod_tex_set_middle.replace('%%%digital', ' (Digital only)')
+        else:
+            mod_tex_set_middle = mod_tex_set_middle.replace('%%%digital', '')
+
+        mod_tex_set_middle = mod_tex_set_middle + latex_section_begin_3.replace('%%%Set_logo', set_logo)
+        mod_tex_set_middle = mod_tex_set_middle.replace('_', '\\_')
+        out_file.write(mod_tex_set_middle)
 
         page_cards = []
-        for c in sorted(card_data[cset], key=lambda k: int(k['collector_number'])):
-            if 'image_file_path' not in c:
+        for c in card_data[cset]:
+            pattern = '^\d+$'
+            if re.match(pattern, c['collector_number']):
+                c['collector_number'] = str(c['collector_number']).zfill(3)
+
+        for c in sorted(card_data[cset], key = lambda i: i['collector_number']):
+            if 'image_file_path' not in c.keys():
                 print('{} does not have associated image'.format(c['name']))
                 continue
             c_path = (c['image_file_path']) #.replace('/EXT/MTG', '/EXT/MTG/sets')
