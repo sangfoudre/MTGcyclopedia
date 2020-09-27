@@ -5,24 +5,16 @@
 
 
 # TODO: handle properly doublefaced cards
-# TODO: xpacs
-# TODO: blocks
 # TODO: locale
 # TODO: latest Oracle text or not
-# TODO: parchment like background or not
-# TODO: A4/A5/B5/B4/letter
 # TODO: card density ?
 # TODO: card box with type, oracle, cmc, mana, rarity (with colored symbol)
 # TODO: compress file
 # TODO: scryfall link on images
-# TODO: set logo and information on dedicated page
-# TODO: footer: page nb, set, x/Y for each set, set symbol and code: "set_symbol setpage/settotalpage ???   set_logo  page/totalpage"
-# TODO: reimplement sort function for collector numbers and sets
 # TODO: double compilation for TOC
 # TODO: embed fonts, compress PDF
-# TODO: set data on 1st page of the section
 # TODO: find a way to note current card number on page / header / footer ?
-
+# TODO: should have another layout for planes ?
 
 ########################################################################################################################
 #
@@ -30,12 +22,12 @@
 #
 ########################################################################################################################
 
-import json
-import operator
 import os
-import pprint
 import re
+import json
 import time
+import pprint
+import operator
 
 ########################################################################################################################
 #
@@ -61,7 +53,17 @@ latex_document_begin = '''\\documentclass[a4paper,12pt,twoside]{article}
 \\usepackage[colorlinks=true,linkcolor=blue]{hyperref}
 \\usepackage{svg}
 \\renewcommand*\\contentsname{Set list}
+\\usepackage[pages=all]{background}
 
+\\backgroundsetup{
+scale=1,
+color=black,
+opacity=0.4,
+angle=0,
+contents={%
+  \includegraphics[width=\paperwidth,height=\paperheight]{ /EXT/MTG/bg.jpg}
+  }%
+}
 \\begin{document}
 
 \\fontspec [ Path = /EXT/MTG/fonts/ ]{Beleren2016-Bold.ttf}
@@ -102,10 +104,10 @@ Set code & %%%Set_code \\\\
 Release date & %%%Release_date \\\\
 Number of cards & %%%Card_count \\\\
 Set type & %%%Set_type %%%digital \\\\
-\\end{tabular}
 '''
 
 latex_section_begin_3 = '''
+\\end{tabular}
 \\begin{center}
 \\includesvg[width=10cm]{%%%Set_logo}
 \\pagebreak
@@ -122,6 +124,7 @@ latex_tab_begin = '''
 \\begin{tabularx}{\\textwidth}{ XXX }
 '''
 
+# latex_row_item = '\\href{%%%L}{\\includegraphics[width=58mm]{%%%0}}'
 latex_row_item = '\\includegraphics[width=58mm]{%%%0}'
 
 latex_tab_end = '''
@@ -183,8 +186,9 @@ def make_latex_file():
     out_file = open(out_file_path, "a")
     out_file.write(latex_document_begin)
 
-    set_list = ['v10', 'v11', 'v12', 'drb', 'olgc', 'shm', 'lrw', 'tsp', 'plist', 'bfz', 'lea', 'akh', 'm15', 'ori',
-                'mmq']
+    # set_list = ['mb1', 'fmb1', 'cmb1', 'v10', 'v11', 'v12', 'drb', 'olgc', 'shm', 'lrw', 'tsp', 'plist', 'bfz', 'lea', 'akh', 'm15', 'ori', 'mmq']
+
+    set_list = ['opca', 'pvan', 'pmoa', 'oe01', 'tm15', 'und']
     set_data = load_sets(set_list)
     card_data = load_data(set_list)
 
@@ -218,8 +222,16 @@ def make_latex_file():
         else:
             mod_tex_set_middle = mod_tex_set_middle.replace('%%%digital', '')
 
+        if 'block' in set_data[cset].keys() and set_data[cset]['block'] != "":
+            mod_tex_set_middle = mod_tex_set_middle + 'Block & {} \\\\ \n '.format(set_data[cset]['block'])
+        if 'block_code' in set_data[cset].keys() and set_data[cset]['block_code'] != "":
+            mod_tex_set_middle = mod_tex_set_middle + 'Block code & {} \\\\ \n '.format(set_data[cset]['block_code'])
+        if 'parent_set_code' in set_data[cset].keys() and set_data[cset]['parent_set_code'] != "":
+            mod_tex_set_middle = mod_tex_set_middle + 'Parent set code & {} \\\\ \n '.format(set_data[cset]['parent_set_code'])
+
         mod_tex_set_middle = mod_tex_set_middle + latex_section_begin_3.replace('%%%Set_logo', set_logo)
         mod_tex_set_middle = mod_tex_set_middle.replace('_', '\\_')
+
         out_file.write(mod_tex_set_middle)
 
         page_cards = []
@@ -244,7 +256,6 @@ def make_latex_file():
             for i in range(1, 10 - len(page_cards) % 9):
                 page_cards.append(PH_image_path)
                 pad_count = pad_count + 1
-        aft = len(page_cards)
 
         row_count = 0
         while len(page_cards):

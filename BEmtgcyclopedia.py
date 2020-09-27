@@ -302,7 +302,7 @@ def get_all_cards_from_bulk():
         all_props = True
         for prop in ['name', 'lang', 'released_at', 'layout', 'mana_cost', 'cmc', 'type_line',
                      'oracle_text', 'colors', 'set', 'set_name', 'set_type', 'collector_number', 'rarity', 'artist',
-                     'frame']:
+                     'frame', 'scryfall_uri']:
             if prop in card.keys():
                 card_data[prop] = card[prop]
             else:
@@ -428,16 +428,16 @@ def main():
         if not os.path.exists(subpath):
             os.mkdir(subpath)
 
-    res = get_all_cards_from_bulk()
     # rejects_file_path = os.path.join(DATA_DIR, 'rejects.json')
     # with open(rejects_file_path, "w") as rejects_file:
     #     w_debug("Writing file {}".format(rejects_file_path))
     #     json.dump(res['rejects'], rejects_file)
-    #
-    # cards_file_path = os.path.join(DATA_DIR, 'metadata', 'all_cards_by_sets.json')
-    # with open(cards_file_path, "w") as cards_file:
-    #     w_debug("Writing file {}".format(cards_file_path))
-    #     json.dump(res['all'], cards_file)
+
+    res = get_all_cards_from_bulk()
+    cards_file_path = os.path.join(DATA_DIR, 'metadata', 'all_cards_by_sets.json')
+    with open(cards_file_path, "w") as cards_file:
+        w_debug("Writing file {}".format(cards_file_path))
+        json.dump(res['all'], cards_file)
     #
     # if DL_IMG:
     #     w_info("Beginning image downloads")
