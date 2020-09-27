@@ -275,6 +275,7 @@ def get_all_cards_from_bulk():
     rejects = {}
     sets_data = get_sets()
     sets_list = sets_data.keys()
+    dfc = []
 
     for s in sets_list:
         all_cards_data[s] = []
