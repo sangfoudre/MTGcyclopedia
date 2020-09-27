@@ -12,7 +12,6 @@
 # TODO: parchment like background or not
 # TODO: A4/A5/B5/B4/letter
 # TODO: card density ?
-# TODO: set symbols, date, type,
 # TODO: card box with type, oracle, cmc, mana, rarity (with colored symbol)
 # TODO: compress file
 # TODO: scryfall link on images
@@ -22,6 +21,7 @@
 # TODO: double compilation for TOC
 # TODO: embed fonts, compress PDF
 # TODO: set data on 1st page of the section
+# TODO: find a way to note current card number on page / header / footer ?
 
 
 ########################################################################################################################
@@ -30,11 +30,12 @@
 #
 ########################################################################################################################
 
-import os
-import re
 import json
-import time
+import operator
+import os
 import pprint
+import re
+import time
 
 ########################################################################################################################
 #
@@ -82,11 +83,9 @@ latex_document_begin = '''\\documentclass[a4paper,12pt,twoside]{article}
 \\newpage
 '''
 
-
 latex_document_end = '''
 \\end{document}
 '''
-
 
 latex_section_begin_1 = '''
 
@@ -112,13 +111,11 @@ latex_section_begin_3 = '''
 \\pagebreak
 '''
 
-
 latex_section_end = '''
 
 \\end{center}
 \\pagebreak
 '''
-
 
 latex_tab_begin = '''
 
@@ -127,18 +124,15 @@ latex_tab_begin = '''
 
 latex_row_item = '\\includegraphics[width=58mm]{%%%0}'
 
-
 latex_tab_end = '''
 \\end{tabularx}
 '''
-
 
 latex_page_end = '''
 
 \\end{tabularx}
 \\newpage
 '''
-
 
 
 ########################################################################################################################
@@ -177,7 +171,7 @@ def load_sets(set_list):
     all_sets_data = json.loads(open(sets_file, "r").read())
     subset_data = {}
     for cset in sorted(set_list):
-        #subset_data[cset] = sorted(all_sets_data[cset], key=lambda k: k['code'])
+        # subset_data[cset] = sorted(all_sets_data[cset], key=lambda k: k['code'])
         subset_data[cset] = all_sets_data[cset]
     return subset_data
 
@@ -189,11 +183,20 @@ def make_latex_file():
     out_file = open(out_file_path, "a")
     out_file.write(latex_document_begin)
 
-    set_list = ['v10', 'v11', 'v12', 'drb', 'olgc', 'shm', 'lrw', 'tsp', 'plist', 'bfz', 'lea', 'akh', 'm15', 'ori', 'mmq']
+    set_list = ['v10', 'v11', 'v12', 'drb', 'olgc', 'shm', 'lrw', 'tsp', 'plist', 'bfz', 'lea', 'akh', 'm15', 'ori',
+                'mmq']
     set_data = load_sets(set_list)
     card_data = load_data(set_list)
 
-    for cset in set_list:
+    set_date_assoc = {}
+    for cs in set_list:
+        set_date_assoc[cs] = set_data[cs]['released_at']
+
+    set_date_assoc = dict(sorted(set_date_assoc.items(), key=operator.itemgetter(1)))
+
+    pprint.pprint(set_date_assoc)
+
+    for cset in set_date_assoc:
         set_str = set_data[cset]['code'].upper() + ": " + set_data[cset]['name']
         set_logo = set_data[cset]['icon_fullpath'].replace('.svg', '')
         set_imgpath = os.path.join(DATA_DIR, 'sets', cset)
@@ -204,14 +207,6 @@ def make_latex_file():
 
         # modified version of latex_section_begin
         out_file.write(mod_tex_set_begin)
-        #
-        # latex_section_begin_2 = '''
-        # Set name: %%%Set_name
-        # Set code: %%%Set_code
-        # Release date: %%%Release_date
-        # Number of cards: %%%Card_count
-        # Set type: %%%Set_type %%%digital
-        # '''
 
         mod_tex_set_middle = latex_section_begin_2.replace('%%%Set_name', set_data[cset]['name'])
         mod_tex_set_middle = mod_tex_set_middle.replace('%%%Set_code', set_data[cset]['code'])
@@ -233,12 +228,12 @@ def make_latex_file():
             if re.match(pattern, c['collector_number']):
                 c['collector_number'] = str(c['collector_number']).zfill(3)
 
-        for c in sorted(card_data[cset], key = lambda i: i['collector_number']):
+        for c in sorted(card_data[cset], key=lambda i: i['collector_number']):
             if 'image_file_path' not in c.keys():
                 print('{} does not have associated image'.format(c['name']))
                 continue
-            c_path = (c['image_file_path']) #.replace('/EXT/MTG', '/EXT/MTG/sets')
-            #c_path = (c['image_file_path']).replace('/EXT/MTG', '/tmp/conv')
+            c_path = (c['image_file_path'])  # .replace('/EXT/MTG', '/EXT/MTG/sets')
+            # c_path = (c['image_file_path']).replace('/EXT/MTG', '/tmp/conv')
             c_path = c_path.replace('.png', '.jpg')
             page_cards.append(c_path)
 
@@ -277,6 +272,6 @@ def make_latex_file():
 def compile_latex_file(latex_file_path):
     pass
 
+
 fp = make_latex_file()
 print("Latex file written to {}".format(fp))
-
