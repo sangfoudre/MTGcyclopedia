@@ -285,11 +285,12 @@ def get_all_cards_from_bulk():
     for card in bulk_data:
         card_count = card_count + 1
         card_data = {}
+        set_code = card['set'].lower()
 
         # So we are going to do extra work for some cards that has 2 faces one way or another
-        double_faces_layouts = ['adventure', 'art_series', 'double_faced_token', 'flip', 'modal_dfc', 'split',
-                                'transform']
+        double_faces_layouts = ['art_series', 'double_faced_token', 'modal_dfc', 'transform']
         if card['layout'] in double_faces_layouts:
+
             if 'card_faces' not in card.keys():
                 w_error(
                     "Card {}/{} from set {} misses property card_faces".format(card['collector_number'], card['name'],
@@ -327,10 +328,12 @@ def get_all_cards_from_bulk():
                                               card['collector_number'] + card_img_extension)
                 card_data['image_file_path'] = card_file_path
 
-        set_code = card['set'].lower()
         all_cards_data[set_code].append(card_data)
         if not all_props:
             rejects[set_code].append(card_data)
+        if card['layout'] in double_faces_layouts:
+            w_debug('Card {} from set {} is a dfc'.format(card['name'], set_code))
+            dfc.append(card)
     w_info("Processed {} cards".format(card_count))
 
     reject_count = 0
@@ -341,7 +344,7 @@ def get_all_cards_from_bulk():
             rejects_without_null[s] = rejects[s]
 
     w_info("Rejects count is {}".format(reject_count))
-    return {'all': all_cards_data, 'rejects': rejects_without_null}
+    return {'all': all_cards_data, 'rejects': rejects_without_null, 'dfc': dfc}
 
 
 # temp sub, to verify a hunch I had about some card layouts
@@ -435,15 +438,19 @@ def main():
     #     json.dump(res['rejects'], rejects_file)
 
     res = get_all_cards_from_bulk()
-    cards_file_path = os.path.join(DATA_DIR, 'metadata', 'all_cards_by_sets.json')
-    with open(cards_file_path, "w") as cards_file:
-        w_debug("Writing file {}".format(cards_file_path))
-        json.dump(res['all'], cards_file)
-    #
+    # cards_file_path = os.path.join(DATA_DIR, 'metadata', 'all_cards_by_sets.json')
+    # with open(cards_file_path, "w") as cards_file:
+    #     w_debug("Writing file {}".format(cards_file_path))
+    #     json.dump(res['all'], cards_file)
+    dfc_file_path = os.path.join(DATA_DIR, 'metadata', 'dfc.json')
+    with open(dfc_file_path, "w") as dfc_file:
+        w_debug("Writing file {}".format(dfc_file_path))
+        json.dump(res['dfc'], dfc_file)
+
     # if DL_IMG:
     #     w_info("Beginning image downloads")
     #     download_images(res['all'])
-    set_data = get_sets()
+    # set_data = get_sets()
     # download_icons(set_data)
 
 

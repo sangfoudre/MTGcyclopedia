@@ -15,6 +15,7 @@
 # TODO: embed fonts, compress PDF
 # TODO: find a way to note current card number on page / header / footer ?
 # TODO: should have another layout for planes ?
+# TODO: with the parchment we need a fully transparent PH card image
 
 ########################################################################################################################
 #
