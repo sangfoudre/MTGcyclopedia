@@ -45,10 +45,9 @@ SET_DATA = ""
 DL_IMG = False
 # local data directory
 DATA_DIR = '/EXT/MTG'
-if socket.gethostname() == 'Bougainville':
-    DL_IMG = False
-elif socket.gethostname() == 'dazaralor':
-    DL_IMG = True
+
+# a flag to prevent IMG download (55k items, from 10 to 90 GiB depending on chosen quality
+DL_IMG = True
 
 
 ########################################################################################################################
@@ -281,25 +280,49 @@ def get_all_cards_from_bulk():
         all_cards_data[s] = []
         rejects[s] = []
 
-    card_count = 0
+
+    # modifying the list with a little hack for dfc
     for card in bulk_data:
-        card_count = card_count + 1
-        card_data = {}
         set_code = card['set'].lower()
-
-        # So we are going to do extra work for some cards that has 2 faces one way or another
         double_faces_layouts = ['art_series', 'double_faced_token', 'modal_dfc', 'transform']
+        # So we are going to do extra work for some cards that has 2 faces one way or another
         if card['layout'] in double_faces_layouts:
-
             if 'card_faces' not in card.keys():
                 w_error(
-                    "Card {}/{} from set {} misses property card_faces".format(card['collector_number'], card['name'],
-                                                                               card['set']))
+                    "Card {}/{} from set {} misses property card_faces".format(card['collector_number'], card['name'], card['set']))
             else:
                 w_debug("Card {}/{} in set {} is a double faced".format(card['collector_number'], card['name'],
                                                                         card['set']))
+                nb_faces = len(card['card_faces'])
+                if nb_faces == 2:
+                    w_debug("Card {} from set {} has {} faces".format(card['name'], set_code, nb_faces))
+                else:
+                    w_warn("Card {} from set {} has {} faces".format(card['name'], set_code, nb_faces))
 
-        # TODO: We still need to fetch extra properties for these cards
+                # So, for card that have two faces:
+                coll_num = card['collector_number']
+
+                card_face_A = card.copy()
+                card_face_A['collector_number'] = str(coll_num) + 'a'
+                card_face_A['image_uris'] = card['card_faces'][0]['image_uris']
+                card_face_A['name'] = card['card_faces'][0]['name']
+
+                card_face_B = card.copy()
+                card_face_B['collector_number'] = str(coll_num) + 'b'
+                card_face_B['image_uris'] = card['card_faces'][1]['image_uris']
+                card_face_B['name'] = card['card_faces'][0]['name']
+
+                card['todelete'] = True
+        else:
+            card['todelete'] = False
+
+    bulk_data_with_dfc = [x for x in bulk_data if not x['todelete']]
+
+    card_count = 0
+    for card in bulk_data_with_dfc:
+        card_count = card_count + 1
+        card_data = {}
+        set_code = card['set'].lower()
 
         all_props = True
         for prop in ['name', 'lang', 'released_at', 'layout', 'mana_cost', 'cmc', 'type_line',
@@ -331,9 +354,6 @@ def get_all_cards_from_bulk():
         all_cards_data[set_code].append(card_data)
         if not all_props:
             rejects[set_code].append(card_data)
-        if card['layout'] in double_faces_layouts:
-            w_debug('Card {} from set {} is a dfc'.format(card['name'], set_code))
-            dfc.append(card)
     w_info("Processed {} cards".format(card_count))
 
     reject_count = 0
@@ -344,7 +364,7 @@ def get_all_cards_from_bulk():
             rejects_without_null[s] = rejects[s]
 
     w_info("Rejects count is {}".format(reject_count))
-    return {'all': all_cards_data, 'rejects': rejects_without_null, 'dfc': dfc}
+    return {'all': all_cards_data, 'rejects': rejects_without_null}
 
 
 # temp sub, to verify a hunch I had about some card layouts
@@ -438,20 +458,16 @@ def main():
     #     json.dump(res['rejects'], rejects_file)
 
     res = get_all_cards_from_bulk()
-    # cards_file_path = os.path.join(DATA_DIR, 'metadata', 'all_cards_by_sets.json')
-    # with open(cards_file_path, "w") as cards_file:
-    #     w_debug("Writing file {}".format(cards_file_path))
-    #     json.dump(res['all'], cards_file)
-    dfc_file_path = os.path.join(DATA_DIR, 'metadata', 'dfc.json')
-    with open(dfc_file_path, "w") as dfc_file:
-        w_debug("Writing file {}".format(dfc_file_path))
-        json.dump(res['dfc'], dfc_file)
+    cards_file_path = os.path.join(DATA_DIR, 'metadata', 'all_cards_by_sets.json')
+    with open(cards_file_path, "w") as cards_file:
+        w_debug("Writing file {}".format(cards_file_path))
+        json.dump(res['all'], cards_file)
 
-    # if DL_IMG:
-    #     w_info("Beginning image downloads")
-    #     download_images(res['all'])
-    # set_data = get_sets()
-    # download_icons(set_data)
+    if DL_IMG:
+        w_info("Beginning image downloads")
+        download_images(res['all'])
+    set_data = get_sets()
+    download_icons(set_data)
 
 
 main()

@@ -37,7 +37,7 @@ import time
 ########################################################################################################################
 
 DATA_DIR = '/EXT/MTG'
-PH_image_path = os.path.join(DATA_DIR, 'sets', 'PH.png')
+PH_image_path = os.path.join(DATA_DIR, 'sets', 'PHalpha.png')
 
 ########################################################################################################################
 #
@@ -189,9 +189,8 @@ def make_latex_file():
 
     # set_list = ['mb1', 'fmb1', 'cmb1', 'v10', 'v11', 'v12', 'drb', 'olgc', 'shm', 'lrw', 'tsp', 'plist', 'bfz', 'lea', 'akh', 'm15', 'ori', 'mmq']
     # set_list = ['opca', 'pvan', 'pmoa', 'oe01', 'tm15', 'und']
-    # set_list = ['emn', 'isd', 'dka', 'soi', 'rix']
-    set_list = ['mb1', 'prm', 'psal', '10e', 'jmp', '5ed', 'eld', 'm21', 'iko', '2xm', 'ice', '4ed', '4bb', '8ed',
-                '9ed', 'thb', 'c13', 'usg', '7ed']
+    # set_list = ['emn']
+    set_list = ['mb1', 'prm', 'psal', '10e', 'jmp', '5ed', 'eld', 'm21', 'iko', '2xm', 'ice', '4ed', '4bb', '8ed', '9ed', 'thb', 'c13', 'usg', '7ed']
 
     set_data = load_sets(set_list)
     card_data = load_data(set_list)
