@@ -4,18 +4,11 @@
 # This is the frontend, generating Pdf file with selected parameters
 
 
-# TODO: handle properly doublefaced cards
-# TODO: locale
-# TODO: latest Oracle text or not
-# TODO: card density ?
-# TODO: card box with type, oracle, cmc, mana, rarity (with colored symbol)
 # TODO: compress file
 # TODO: scryfall link on images
-# TODO: double compilation for TOC
 # TODO: embed fonts, compress PDF
 # TODO: find a way to note current card number on page / header / footer ?
 # TODO: should have another layout for planes ?
-# TODO: with the parchment we need a fully transparent PH card image
 
 ########################################################################################################################
 #
@@ -36,8 +29,11 @@ import time
 #
 ########################################################################################################################
 
+STATIC_DIR = '/EXT/staticMTG'
+PH_image_path = os.path.join(STATIC_DIR, 'PHalpha.png')
+BG_image_path = os.path.join(STATIC_DIR, 'bg.jpg')
+
 DATA_DIR = '/EXT/MTG'
-PH_image_path = os.path.join(DATA_DIR, 'sets', 'PHalpha.png')
 
 ########################################################################################################################
 #
@@ -62,12 +58,12 @@ color=black,
 opacity=0.4,
 angle=0,
 contents={%
-  \includegraphics[width=\paperwidth,height=\paperheight]{ /EXT/MTG/bg.jpg}
+  \includegraphics[width=\paperwidth,height=\paperheight]{ /EXT/staticMTG/bg.jpg}
   }%
 }
 \\begin{document}
 
-\\fontspec [ Path = /EXT/MTG/fonts/ ]{Beleren2016-Bold.ttf}
+\\fontspec [ Path = /EXT/staticMTG/fonts/ ]{Beleren2016-Bold.ttf}
 \\setmainfont{Beleren2016-Bold.ttf}
 
 \\pagestyle{fancy}
@@ -187,10 +183,14 @@ def make_latex_file():
     out_file = open(out_file_path, "a")
     out_file.write(latex_document_begin)
 
+    # Various tries
     # set_list = ['mb1', 'fmb1', 'cmb1', 'v10', 'v11', 'v12', 'drb', 'olgc', 'shm', 'lrw', 'tsp', 'plist', 'bfz', 'lea', 'akh', 'm15', 'ori', 'mmq']
     # set_list = ['opca', 'pvan', 'pmoa', 'oe01', 'tm15', 'und']
     # set_list = ['emn']
-    set_list = ['mb1', 'prm', 'psal', '10e', 'jmp', '5ed', 'eld', 'm21', 'iko', '2xm', 'ice', '4ed', '4bb', '8ed', '9ed', 'thb', 'c13', 'usg', '7ed']
+    # set_list = ['mb1', 'prm', 'psal', '10e', 'jmp', '5ed', 'eld', 'm21', 'iko', '2xm', 'ice', '4ed', '4bb', '8ed', '9ed', 'thb', 'c13', 'usg', '7ed']
+
+    # every set that contain transform, dfc, artseries, df tokens
+    set_list = ['amh1', 'dka', 'emn', 'f12', 'f17', 'f18', 'gs1', 'h17', 'isd', 'l16', 'l17', 'm19', 'ori', 'pdka', 'pemn', 'phel', 'pisd', 'pm19', 'pori', 'prix', 'prm', 'ps15', 'psoi', 'ptg', 'pxln', 'pxtc', 'rix', 'soi', 'ta25', 'tgk1', 'tust', 'v17', 'xln', 'znr']
 
     set_data = load_sets(set_list)
     card_data = load_data(set_list)
@@ -238,6 +238,7 @@ def make_latex_file():
         out_file.write(mod_tex_set_middle)
 
         page_cards = []
+        # pprint.pprint(card_data[cset])
         for c in card_data[cset]:
             pattern = '^\d+$'
             if re.match(pattern, c['collector_number']):

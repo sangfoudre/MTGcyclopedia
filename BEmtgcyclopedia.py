@@ -2,26 +2,22 @@
 # -*- coding: utf-8 -*-
 
 # This is the backend, gathering data from scryfall.
-# TODO: handle properly doublefaced cards
-# TODO: reorganize data in directory, uniformize dir names
-# TODO: mass convert images, png to jpg, svg too, with lower size on disk and pdf files
 
-import inspect
-import json
 ########################################################################################################################
 #
 # IMPORTS
 #
 ########################################################################################################################
 import os
+import sys
+import json
+import time
 import pprint
 import socket
-import sys
-import time
 import urllib
-from urllib.parse import urlparse
-
+import inspect
 import requests
+from urllib.parse import urlparse
 
 ########################################################################################################################
 #
@@ -48,7 +44,6 @@ DATA_DIR = '/EXT/MTG'
 
 # a flag to prevent IMG download (55k items, from 10 to 90 GiB depending on chosen quality
 DL_IMG = True
-
 
 ########################################################################################################################
 #
@@ -282,6 +277,7 @@ def get_all_cards_from_bulk():
 
 
     # modifying the list with a little hack for dfc
+    cards_to_add = []
     for card in bulk_data:
         set_code = card['set'].lower()
         double_faces_layouts = ['art_series', 'double_faced_token', 'modal_dfc', 'transform']
@@ -313,15 +309,22 @@ def get_all_cards_from_bulk():
                 card_face_B['name'] = card['card_faces'][0]['name']
 
                 card['todelete'] = True
+                cards_to_add.append(dict(card_face_A))
+                cards_to_add.append(dict(card_face_B))
         else:
             card['todelete'] = False
 
-    bulk_data_with_dfc = [x for x in bulk_data if not x['todelete']]
+    w_info('Adding {} card faces from dfc/art_series/tokens/transform'.format(len(cards_to_add)))
+    bulk_data_with_dfc = [dict(x) for x in bulk_data if not x['todelete']]
+    bulk_data_with_dfc.extend(cards_to_add)
 
     card_count = 0
     for card in bulk_data_with_dfc:
         card_count = card_count + 1
         card_data = {}
+        print(str(card_count) + ' ', end='')
+        if card_count >= 55349:
+            pprint.pprint(card)
         set_code = card['set'].lower()
 
         all_props = True
@@ -401,8 +404,12 @@ def download_images(data):
                     continue
                 w_info('_Trying to retrieve {} to store it in {}'.format(card_url, card_path))
 
-                r = requests.get(card_url, allow_redirects=True)
-                open(card_path, 'wb').write(r.content)
+                # Warning, this line may cause problems some day, I'll add a switch later
+                if not os.path.exists(card_path):
+                    r = requests.get(card_url, allow_redirects=True)
+                    open(card_path, 'wb').write(r.content)
+                else:
+                    w_info('Card {} from set {} already has an associated image downloaded in {}'.format(card['name'], card['set'], card_path))
 
             except Exception as e:
                 w_crit(e)
@@ -466,8 +473,8 @@ def main():
     if DL_IMG:
         w_info("Beginning image downloads")
         download_images(res['all'])
-    set_data = get_sets()
-    download_icons(set_data)
+    # set_data = get_sets()
+    # download_icons(set_data)
 
 
 main()
