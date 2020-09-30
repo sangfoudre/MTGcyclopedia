@@ -1,9 +1,9 @@
-#!/usr/bin/env python
+ #!/usr/bin/env python
 # -*- coding: utf-8 -*-
 
 # This is the frontend, generating Pdf file with selected parameters
 
-
+# TODO: still some glitches with sorting
 # TODO: compress file
 # TODO: scryfall link on images
 # TODO: embed fonts, compress PDF
@@ -21,6 +21,7 @@ import operator
 import os
 import pprint
 import re
+import shutil
 import time
 
 ########################################################################################################################
@@ -34,6 +35,8 @@ PH_image_path = os.path.join(STATIC_DIR, 'PHalpha.png')
 BG_image_path = os.path.join(STATIC_DIR, 'bg.jpg')
 
 DATA_DIR = '/EXT/MTG'
+
+COMP_DIR = os.path.join(DATA_DIR, 'compilation')
 
 ########################################################################################################################
 #
@@ -177,20 +180,11 @@ def load_sets(set_list):
 
 
 # let's try mono file first
-def make_latex_file():
+def make_latex_file(set_list):
     tstamp = time.strftime('%Y%m%d%H%M%S')
-    out_file_path = os.path.join(DATA_DIR, tstamp + '-catalog.tex')
+    out_file_path = os.path.join(COMP_DIR, tstamp + '-catalog.tex')
     out_file = open(out_file_path, "a")
     out_file.write(latex_document_begin)
-
-    # Various tries
-    # set_list = ['mb1', 'fmb1', 'cmb1', 'v10', 'v11', 'v12', 'drb', 'olgc', 'shm', 'lrw', 'tsp', 'plist', 'bfz', 'lea', 'akh', 'm15', 'ori', 'mmq']
-    # set_list = ['opca', 'pvan', 'pmoa', 'oe01', 'tm15', 'und']
-    # set_list = ['emn']
-    # set_list = ['mb1', 'prm', 'psal', '10e', 'jmp', '5ed', 'eld', 'm21', 'iko', '2xm', 'ice', '4ed', '4bb', '8ed', '9ed', 'thb', 'c13', 'usg', '7ed']
-
-    # every set that contain transform, dfc, artseries, df tokens
-    set_list = ['amh1', 'dka', 'emn', 'f12', 'f17', 'f18', 'gs1', 'h17', 'isd', 'l16', 'l17', 'm19', 'ori', 'pdka', 'pemn', 'phel', 'pisd', 'pm19', 'pori', 'prix', 'prm', 'ps15', 'psoi', 'ptg', 'pxln', 'pxtc', 'rix', 'soi', 'ta25', 'tgk1', 'tust', 'v17', 'xln', 'znr']
 
     set_data = load_sets(set_list)
     card_data = load_data(set_list)
@@ -230,7 +224,8 @@ def make_latex_file():
         if 'block_code' in set_data[cset].keys() and set_data[cset]['block_code'] != "":
             mod_tex_set_middle = mod_tex_set_middle + 'Block code & {} \\\\ \n '.format(set_data[cset]['block_code'])
         if 'parent_set_code' in set_data[cset].keys() and set_data[cset]['parent_set_code'] != "":
-            mod_tex_set_middle = mod_tex_set_middle + 'Parent set code & {} \\\\ \n '.format(set_data[cset]['parent_set_code'])
+            mod_tex_set_middle = mod_tex_set_middle + 'Parent set code & {} \\\\ \n '.format(
+                set_data[cset]['parent_set_code'])
 
         mod_tex_set_middle = mod_tex_set_middle + latex_section_begin_3.replace('%%%Set_logo', set_logo)
         mod_tex_set_middle = mod_tex_set_middle.replace('_', '\\_')
@@ -243,8 +238,11 @@ def make_latex_file():
             pattern = '^\d+$'
             if re.match(pattern, c['collector_number']):
                 c['collector_number'] = str(c['collector_number']).zfill(3)
+            else:
+                c['collector_number'] = str(c['collector_number']).zfill(5)
 
         for c in sorted(card_data[cset], key=lambda i: i['collector_number']):
+            #   print("{} card {}, set {}".format(c['collector_number'], c['name'], cset))
             if 'image_file_path' not in c.keys():
                 print('{} does not have associated image'.format(c['name']))
                 continue
@@ -285,8 +283,86 @@ def make_latex_file():
 
 
 def compile_latex_file(latex_file_path):
-    pass
+    comp_cmd = "lualatex --shell-escape -interaction=nonstopmode {}".format(latex_file_path)
+    os.chdir(COMP_DIR)
+    os.system(comp_cmd)
+    root, _ = os.path.splitext(latex_file_path)
+    pdf_name = root.split('/')[-1] + '.pdf'
+    pdf_path = os.path.join(COMP_DIR, pdf_name)
+    final_pdf_path = os.path.join(DATA_DIR, pdf_name)
+    if not os.path.exists(pdf_path):
+        print("{} didn't generate {}".format(latex_file_path, pdf_path))
+    else:
+        # second compile for toc
+        os.system(comp_cmd)
+        print('Moving {} to {}'.format(pdf_path, final_pdf_path))
+        shutil.move(pdf_path, final_pdf_path)
 
 
-fp = make_latex_file()
-print("Latex file written to {}".format(fp))
+# Various tries
+# blacklist = ['tjmp', 'plist', 'pdp11']
+# set_list = ['mb1', 'fmb1', 'cmb1', 'v10', 'v11', 'v12', 'drb', 'olgc', 'shm', 'lrw', 'tsp', 'plist', 'bfz', 'lea',
+#             'akh', 'm15', 'ori', 'mmq']
+# set_list = ['opca', 'pvan', 'pmoa', 'oe01', 'tm15', 'und']
+# set_list = ['emn']
+# set_list = ['mb1', 'prm', 'psal', '10e', 'jmp', '5ed', 'eld', 'm21', 'iko', '2xm', 'ice', '4ed', '4bb', '8ed',
+#             '9ed', 'thb', 'c13', 'usg', '7ed']
+
+# every set that contain transform, dfc, artseries, df tokens
+# set_list = ['amh1', 'dka', 'emn', 'f12', 'f17', 'f18', 'gs1', 'h17', 'isd', 'l16', 'l17', 'm19', 'ori', 'pdka',
+#             'pemn', 'phel', 'pisd', 'pm19', 'pori', 'prix', 'prm', 'ps15', 'psoi', 'ptg', 'pxln', 'pxtc', 'rix',
+#             'soi', 'ta25', 'tgk1', 'tust', 'v17', 'xln', 'znr']
+
+books = [
+    ['lea', 'leb', '2ed', 'cei', 'ced', 'arn', 'atq', 'fbb', '3ed', 'leg', 'sum', 'pdrc', 'drk', 'phpr', 'fem', 'plgm',
+     'pmei', '4bb', '4ed', 'ice', 'chr', 'rin', 'ren', 'hml'],
+    ['ptc', 'all', 'rqs', 'parl', 'pcel', 'pred', 'mir', 'mgb', 'itp', 'vis', '5ed', 'pmic', 'past', 'ppod', 'pvan',
+     'por', 'wth', 'wc97', 'ppre', 'tmp', 'jgp', 'sth', 'exo', 'p02', 'tugl', 'ugl', 'wc98', 'palp', 'usg', 'ath',
+     'pal99', 'g99', 'ulg', '6ed', 'uds', 's99', 'ptk', 'pgru', 'pwor', 'wc99', 'pwos'],
+    ['mmq', 'brb', 'psus', 'pal00', 'fnm', 'g00', 'pelp', 'nem', 's00', 'pcy', 'wc00', 'btd', 'inv', 'pal01', 'g01',
+     'mpr', 'f01', 'pls', '7ed', 'apc', 'psdg', 'wc01', 'ody', 'dkm', 'pal02', 'pr2', 'f02', 'g02', 'tor', 'jud', 'prm',
+     'phj', 'wc02', 'ons', 'pmoa', 'pjjt', 'pal03', 'f03', 'ovnt', 'g03', 'p03', 'lgn', 'scg', 'prel'],
+    ['8ed', 'wc03', 'mrd', 'pal04', 'p04', 'f04', 'g04', 'dst', '5dn', 'wc04', 'chk', 'unh', 'pmps', 'pal05', 'pjse',
+     'g05', 'p05', 'f05', 'bok', 'sok', '9ed', 'psal', 'rav', 'p2hg', 'pal06', 'pmps06', 'pjas', 'g06', 'phuk', 'p06',
+     'pgtw', 'f06', 'gpt', 'pcmp', 'dis', 'tcsp', 'csp', 'cst', 'tsp', 'tsb', 'hho', 'pres', 'pg07', 'pmps07', 'p07',
+     'f07', 'g07', 'plc', 'ppro', 'pgpx'],
+    ['fut', '10e', 'p10e', 't10e', 'psum', 'me1', 'tlrw', 'lrw', 'dd1', 'tdd1', 'pmps08', 'pg08', 'f08', 'g08', 'p08',
+     'mor', 'tmor', 'plpa', 'p15a', 'shm', 'tshm', 'teve', 'eve', 'drb', 'me2', 'pwpn', 'ala', 'tala', 'tdd2', 'dd2',
+     'pwp09', 'pdtp', 'pmps09', 'g09', 'f09', 'p09', 'pbok', 'con', 'tcon', 'purl', 'ddc', 'tddc', 'arb', 'tarb',
+     'pm10', 'm10', 'tm10', 'v09', 'ohop', 'hop', 'phop', 'me3', 'pzen', 'zen', 'tzen', 'ddd', 'tddd', 'h09', 'pdp10',
+     'pwp10', 'pmps10', 'g10', 'p10', 'f10', 'pwwk', 'twwk', 'wwk', 'dde', 'tdde', 'proe', 'troe', 'roe', 'dpa', 'oarc',
+     'arc', 'parc', 'pm11'],
+    ['m11', 'tm11', 'v10', 'ddf', 'tddf', 'psom', 'som', 'tsom', 'td0', 'pd2', 'pmps11', 'pdp12', 'pwp11', 'p11', 'g11',
+     'ps11', 'olgc', 'f11', 'me4', 'pmbs', 'tmbs', 'mbs', 'ddg', 'tddg', 'pnph', 'nph', 'tnph', 'td2', 'ocmd', 'pcmd',
+     'cmd', 'pm12', 'm12', 'tm12', 'v11', 'tddh', 'ddh', 'pisd', 'tisd', 'isd', 'pd3', 'pidw', 'pwp12', 'pdp13', 'l12',
+     'j12', 'f12', 'pdka', 'tdka', 'dka', 'tddi', 'ddi', 'phel', 'pavr', 'avr', 'tavr', 'opc2', 'pc2', 'pm13', 'tm13',
+     'm13', 'v12', 'ddj', 'tddj', 'rtr', 'prtr', 'trtr', 'ocm1', 'cm1', 'pdp14', 'pi13', 'l13', 'j13', 'f13', 'pgtc',
+     'gtc', 'tgtc', 'ddk', 'tddk', 'pwcq', 'pdgm', 'dgm', 'tdgm', 'mma', 'tmma'],
+    ['pm14', 'psdc', 'tm14', 'm14', 'v13', 'ddl', 'tddl', 'pths', 'thp1', 'ths', 'tths', 'tfth', 'oc13', 'c13', 'pdp15',
+     'pi14', 'l14', 'f14', 'j14', 'pbng', 'thp2', 'bng', 'tbng', 'tbth', 'tddm', 'ddm', 'pjou', 'jou', 'tjou', 'thp3',
+     'tdag', 'tmd1', 'md1', 'cns', 'tcns', 'vma', 'ps14', 'ppc1', 'pm15', 'tm15', 'm15', 'cp1', 'v14', 'ddn', 'tktk',
+     'ktk', 'pktk', 'oc14', 'c14', 'tc14', 'tjvc', 'tdvd', 'tgvl', 'dvd', 'tevg', 'evg', 'jvc', 'gvl', 'l15', 'j15',
+     'f15', 'ugin', 'cp2', 'frf', 'tfrf', 'pfrf', 'ddo', 'dtk', 'tdtk', 'pdtk', 'ptkdf', 'tpr', 'mm2', 'tmm2', 'ps15',
+     'cp3', 'pori'],
+    ['ori', 'tori', 'v15', 'ddp', 'tbfz', 'bfz', 'pss1', 'exp', 'pbfz', 'tc15', 'oc15', 'c15', 'pz1', 'l16', 'f16',
+     'j16', 'togw', 'ogw', 'pogw', 'ddq', 'tsoi', 'soi', 'w16', 'psoi', 'ema', 'tema', 'pemn', 'temn', 'emn', 'v16',
+     'cn2', 'tcn2', 'ddr', 'pkld', 'kld', 'tkld', 'mps', 'ps16', 'oc16', 'tc16', 'c16', 'pz2', 'tpca', 'pca', 'l17',
+     'f17', 'j17', 'taer', 'aer', 'paer', 'tmm3', 'mm3', 'tdds', 'dds', 'w17', 'pakh'],
+    ['akh', 'takh', 'mp2', 'tcma', 'cma', 'oe01', 'e01', 'phou', 'hou', 'thou', 'ps17', 'oc17', 'tc17', 'c17', 'te01',
+     'h17', 'htr', 'pxln', 'xln', 'txln', 'pss2', 'g17', 'ddt', 'tddt', 'pust', 'tust', 'ima', 'pxtc', 'v17', 'e02',
+     'tima', 'ust', 'f18', 'j18', 'trix', 'prix', 'rix', 'pnat', 'plny', 'a25', 'ta25', 'tddu', 'ddu', 'pdom', 'tdom',
+     'dom', 'cm2', 'tcm2', 'bbd', 'tbbd', 'pbbd', 'ss1', 'gs1', 'pm19', 'm19', 'tm19', 'pss3', 'xana', 'ana', 'pana',
+     'ps18', 'htr17', 'oc18'],
+    ['c18', 'tc18', 'tgrn', 'pgrn', 'grn', 'med', 'tmed', 'gk1', 'tgk1', 'prwk', 'g18', 'gnt', 'puma', 'uma', 'tuma',
+     'opca', 'pf19', 'prna', 'trna', 'rna', 'gk2', 'tgk2', 'prw2', 'j19', 'twar', 'war', 'pwar', 'tmh1', 'amh1', 'pmh1',
+     'mh1', 'ss2', 'ppp1', 'pm20', 'tm20', 'm20', 'ps19', 'tc19', 'htr18', 'c19', 'oc19', 'teld', 'peld', 'eld', 'ptg',
+     'cmb1'],
+    ['mb1', 'tgn2', 'gn2', 'ha1', 'psld', 'sld', 'pf20', 'j20', 'pthb', 'tthb', 'thb', 'tund', 'und', 'fmb1', 'ha2',
+     'oc20', 'tc20', 'c20', 'piko', 'iko', 'tiko', 'plgs', 'ha3', 'slu', 'tm21', 'fjmp', 'ss3', 'pm21', 'm21', 'ajmp',
+     'jmp', '2xm', 't2xm', 'anb', 'akr', 'pznr', 'tznr', 'sznr', 'mznr', 'aznr', 'znr', 'znc', 'zne', 'plist', 'cmr',
+     'cc1', 'tsr'],
+]
+
+for sl in books:
+    fp = make_latex_file(sl)
+    compile_latex_file(fp)

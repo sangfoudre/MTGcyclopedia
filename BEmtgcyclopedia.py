@@ -464,15 +464,29 @@ def main():
     #     w_debug("Writing file {}".format(rejects_file_path))
     #     json.dump(res['rejects'], rejects_file)
 
-    res = get_all_cards_from_bulk()
-    cards_file_path = os.path.join(DATA_DIR, 'metadata', 'all_cards_by_sets.json')
-    with open(cards_file_path, "w") as cards_file:
-        w_debug("Writing file {}".format(cards_file_path))
-        json.dump(res['all'], cards_file)
+    # res = get_all_cards_from_bulk()
+    # cards_file_path = os.path.join(DATA_DIR, 'metadata', 'all_cards_by_sets.json')
+    # with open(cards_file_path, "w") as cards_file:
+    #     w_debug("Writing file {}".format(cards_file_path))
+    #     json.dump(res['all'], cards_file)
 
-    if DL_IMG:
-        w_info("Beginning image downloads")
-        download_images(res['all'])
+    # I need a set_code/set_name/release_date/card_count file
+    set_data = get_sets()
+    set_order_path = os.path.join(DATA_DIR, 'metadata', 'set_order.csv')
+
+    # with open(set_order_path, "w") as fh:
+    #     for se in set_data.keys():
+    #         s = set_data[se]
+    #         if not isinstance(s, dict):
+    #             w_warn("skipping {} that's not a dict".format(s))
+    #             continue
+    #         set_str = ','.join([str(x) for x in list([s['code'], s['released_at'], s['card_count']])]) + '\n'
+    #         print(set_str)
+    #         fh.write(set_str)
+
+    # if DL_IMG:
+    #     w_info("Beginning image downloads")
+    #     download_images(res['all'])
     # set_data = get_sets()
     # download_icons(set_data)
 
