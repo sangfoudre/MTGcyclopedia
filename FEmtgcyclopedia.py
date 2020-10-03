@@ -77,7 +77,7 @@ contents={%
 \\fancyfoot[RE,LO]{Page \\thepage}
 
 
-\\title{MTG Card Catalog}
+\\title{%%%Title}
 \\author{Proudly presented by \\href{mailto:sangfoudre@gmail.com}{sangfoudre@gmail.com} with the help of \\LaTeX, Python and \\href{https://scryfall.com}{Scryfall}}
 \\maketitle
 \\newpage
@@ -180,11 +180,15 @@ def load_sets(set_list):
 
 
 # let's try mono file first
-def make_latex_file(set_list):
+def make_latex_file(set_list, giventitle):
     tstamp = time.strftime('%Y%m%d%H%M%S')
     out_file_path = os.path.join(COMP_DIR, tstamp + '-catalog.tex')
     out_file = open(out_file_path, "a")
-    out_file.write(latex_document_begin)
+    book_title = "MTG Card Catalog"
+    if giventitle:
+        book_title = giventitle
+    mod_latex_document_begin = latex_document_begin.replace('%%%Title', book_title)
+    out_file.write(mod_latex_document_begin)
 
     set_data = load_sets(set_list)
     card_data = load_data(set_list)
@@ -313,56 +317,74 @@ def compile_latex_file(latex_file_path):
 #             'pemn', 'phel', 'pisd', 'pm19', 'pori', 'prix', 'prm', 'ps15', 'psoi', 'ptg', 'pxln', 'pxtc', 'rix',
 #             'soi', 'ta25', 'tgk1', 'tust', 'v17', 'xln', 'znr']
 
+
+# Final book list, with every set, split into ~5k ish cards
+# books = [
+#     ['lea', 'leb', '2ed', 'cei', 'ced', 'arn', 'atq', 'fbb', '3ed', 'leg', 'sum', 'pdrc', 'drk', 'phpr', 'fem', 'plgm',
+#      'pmei', '4bb', '4ed', 'ice', 'chr', 'rin', 'ren', 'hml'],
+#     ['ptc', 'all', 'rqs', 'parl', 'pcel', 'pred', 'mir', 'mgb', 'itp', 'vis', '5ed', 'pmic', 'past', 'ppod', 'pvan',
+#      'por', 'wth', 'wc97', 'ppre', 'tmp', 'jgp', 'sth', 'exo', 'p02', 'tugl', 'ugl', 'wc98', 'palp', 'usg', 'ath',
+#      'pal99', 'g99', 'ulg', '6ed', 'uds', 's99', 'ptk', 'pgru', 'pwor', 'wc99', 'pwos'],
+#     ['mmq', 'brb', 'psus', 'pal00', 'fnm', 'g00', 'pelp', 'nem', 's00', 'pcy', 'wc00', 'btd', 'inv', 'pal01', 'g01',
+#      'mpr', 'f01', 'pls', '7ed', 'apc', 'psdg', 'wc01', 'ody', 'dkm', 'pal02', 'pr2', 'f02', 'g02', 'tor', 'jud', 'prm',
+#      'phj', 'wc02', 'ons', 'pmoa', 'pjjt', 'pal03', 'f03', 'ovnt', 'g03', 'p03', 'lgn', 'scg', 'prel'],
+#     ['8ed', 'wc03', 'mrd', 'pal04', 'p04', 'f04', 'g04', 'dst', '5dn', 'wc04', 'chk', 'unh', 'pmps', 'pal05', 'pjse',
+#      'g05', 'p05', 'f05', 'bok', 'sok', '9ed', 'psal', 'rav', 'p2hg', 'pal06', 'pmps06', 'pjas', 'g06', 'phuk', 'p06',
+#      'pgtw', 'f06', 'gpt', 'pcmp', 'dis', 'tcsp', 'csp', 'cst', 'tsp', 'tsb', 'hho', 'pres', 'pg07', 'pmps07', 'p07',
+#      'f07', 'g07', 'plc', 'ppro', 'pgpx'],
+#     ['fut', '10e', 'p10e', 't10e', 'psum', 'me1', 'tlrw', 'lrw', 'dd1', 'tdd1', 'pmps08', 'pg08', 'f08', 'g08', 'p08',
+#      'mor', 'tmor', 'plpa', 'p15a', 'shm', 'tshm', 'teve', 'eve', 'drb', 'me2', 'pwpn', 'ala', 'tala', 'tdd2', 'dd2',
+#      'pwp09', 'pdtp', 'pmps09', 'g09', 'f09', 'p09', 'pbok', 'con', 'tcon', 'purl', 'ddc', 'tddc', 'arb', 'tarb',
+#      'pm10', 'm10', 'tm10', 'v09', 'ohop', 'hop', 'phop', 'me3', 'pzen', 'zen', 'tzen', 'ddd', 'tddd', 'h09', 'pdp10',
+#      'pwp10', 'pmps10', 'g10', 'p10', 'f10', 'pwwk', 'twwk', 'wwk', 'dde', 'tdde', 'proe', 'troe', 'roe', 'dpa', 'oarc',
+#      'arc', 'parc', 'pm11'],
+#     ['m11', 'tm11', 'v10', 'ddf', 'tddf', 'psom', 'som', 'tsom', 'td0', 'pd2', 'pmps11', 'pdp12', 'pwp11', 'p11', 'g11',
+#      'ps11', 'olgc', 'f11', 'me4', 'pmbs', 'tmbs', 'mbs', 'ddg', 'tddg', 'pnph', 'nph', 'tnph', 'td2', 'ocmd', 'pcmd',
+#      'cmd', 'pm12', 'm12', 'tm12', 'v11', 'tddh', 'ddh', 'pisd', 'tisd', 'isd', 'pd3', 'pidw', 'pwp12', 'pdp13', 'l12',
+#      'j12', 'f12', 'pdka', 'tdka', 'dka', 'tddi', 'ddi', 'phel', 'pavr', 'avr', 'tavr', 'opc2', 'pc2', 'pm13', 'tm13',
+#      'm13', 'v12', 'ddj', 'tddj', 'rtr', 'prtr', 'trtr', 'ocm1', 'cm1', 'pdp14', 'pi13', 'l13', 'j13', 'f13', 'pgtc',
+#      'gtc', 'tgtc', 'ddk', 'tddk', 'pwcq', 'pdgm', 'dgm', 'tdgm', 'mma', 'tmma'],
+#     ['pm14', 'psdc', 'tm14', 'm14', 'v13', 'ddl', 'tddl', 'pths', 'thp1', 'ths', 'tths', 'tfth', 'oc13', 'c13', 'pdp15',
+#      'pi14', 'l14', 'f14', 'j14', 'pbng', 'thp2', 'bng', 'tbng', 'tbth', 'tddm', 'ddm', 'pjou', 'jou', 'tjou', 'thp3',
+#      'tdag', 'tmd1', 'md1', 'cns', 'tcns', 'vma', 'ps14', 'ppc1', 'pm15', 'tm15', 'm15', 'cp1', 'v14', 'ddn', 'tktk',
+#      'ktk', 'pktk', 'oc14', 'c14', 'tc14', 'tjvc', 'tdvd', 'tgvl', 'dvd', 'tevg', 'evg', 'jvc', 'gvl', 'l15', 'j15',
+#      'f15', 'ugin', 'cp2', 'frf', 'tfrf', 'pfrf', 'ddo', 'dtk', 'tdtk', 'pdtk', 'ptkdf', 'tpr', 'mm2', 'tmm2', 'ps15',
+#      'cp3', 'pori'],
+#     ['ori', 'tori', 'v15', 'ddp', 'tbfz', 'bfz', 'pss1', 'exp', 'pbfz', 'tc15', 'oc15', 'c15', 'pz1', 'l16', 'f16',
+#      'j16', 'togw', 'ogw', 'pogw', 'ddq', 'tsoi', 'soi', 'w16', 'psoi', 'ema', 'tema', 'pemn', 'temn', 'emn', 'v16',
+#      'cn2', 'tcn2', 'ddr', 'pkld', 'kld', 'tkld', 'mps', 'ps16', 'oc16', 'tc16', 'c16', 'pz2', 'tpca', 'pca', 'l17',
+#      'f17', 'j17', 'taer', 'aer', 'paer', 'tmm3', 'mm3', 'tdds', 'dds', 'w17', 'pakh'],
+#     ['akh', 'takh', 'mp2', 'tcma', 'cma', 'oe01', 'e01', 'phou', 'hou', 'thou', 'ps17', 'oc17', 'tc17', 'c17', 'te01',
+#      'h17', 'htr', 'pxln', 'xln', 'txln', 'pss2', 'g17', 'ddt', 'tddt', 'pust', 'tust', 'ima', 'pxtc', 'v17', 'e02',
+#      'tima', 'ust', 'f18', 'j18', 'trix', 'prix', 'rix', 'pnat', 'plny', 'a25', 'ta25', 'tddu', 'ddu', 'pdom', 'tdom',
+#      'dom', 'cm2', 'tcm2', 'bbd', 'tbbd', 'pbbd', 'ss1', 'gs1', 'pm19', 'm19', 'tm19', 'pss3', 'xana', 'ana', 'pana',
+#      'ps18', 'htr17', 'oc18'],
+#     ['c18', 'tc18', 'tgrn', 'pgrn', 'grn', 'med', 'tmed', 'gk1', 'tgk1', 'prwk', 'g18', 'gnt', 'puma', 'uma', 'tuma',
+#      'opca', 'pf19', 'prna', 'trna', 'rna', 'gk2', 'tgk2', 'prw2', 'j19', 'twar', 'war', 'pwar', 'tmh1', 'amh1', 'pmh1',
+#      'mh1', 'ss2', 'ppp1', 'pm20', 'tm20', 'm20', 'ps19', 'tc19', 'htr18', 'c19', 'oc19', 'teld', 'peld', 'eld', 'ptg',
+#      'cmb1'],
+#     ['mb1', 'tgn2', 'gn2', 'ha1', 'psld', 'sld', 'pf20', 'j20', 'pthb', 'tthb', 'thb', 'tund', 'und', 'fmb1', 'ha2',
+#      'oc20', 'tc20', 'c20', 'piko', 'iko', 'tiko', 'plgs', 'ha3', 'slu', 'tm21', 'fjmp', 'ss3', 'pm21', 'm21', 'ajmp',
+#      'jmp', '2xm', 't2xm', 'anb', 'akr', 'pznr', 'tznr', 'sznr', 'mznr', 'aznr', 'znr', 'znc', 'zne', 'plist', 'cmr',
+#      'cc1', 'tsr'],
+# ]
+
+
+
 books = [
-    ['lea', 'leb', '2ed', 'cei', 'ced', 'arn', 'atq', 'fbb', '3ed', 'leg', 'sum', 'pdrc', 'drk', 'phpr', 'fem', 'plgm',
-     'pmei', '4bb', '4ed', 'ice', 'chr', 'rin', 'ren', 'hml'],
-    ['ptc', 'all', 'rqs', 'parl', 'pcel', 'pred', 'mir', 'mgb', 'itp', 'vis', '5ed', 'pmic', 'past', 'ppod', 'pvan',
-     'por', 'wth', 'wc97', 'ppre', 'tmp', 'jgp', 'sth', 'exo', 'p02', 'tugl', 'ugl', 'wc98', 'palp', 'usg', 'ath',
-     'pal99', 'g99', 'ulg', '6ed', 'uds', 's99', 'ptk', 'pgru', 'pwor', 'wc99', 'pwos'],
-    ['mmq', 'brb', 'psus', 'pal00', 'fnm', 'g00', 'pelp', 'nem', 's00', 'pcy', 'wc00', 'btd', 'inv', 'pal01', 'g01',
-     'mpr', 'f01', 'pls', '7ed', 'apc', 'psdg', 'wc01', 'ody', 'dkm', 'pal02', 'pr2', 'f02', 'g02', 'tor', 'jud', 'prm',
-     'phj', 'wc02', 'ons', 'pmoa', 'pjjt', 'pal03', 'f03', 'ovnt', 'g03', 'p03', 'lgn', 'scg', 'prel'],
-    ['8ed', 'wc03', 'mrd', 'pal04', 'p04', 'f04', 'g04', 'dst', '5dn', 'wc04', 'chk', 'unh', 'pmps', 'pal05', 'pjse',
-     'g05', 'p05', 'f05', 'bok', 'sok', '9ed', 'psal', 'rav', 'p2hg', 'pal06', 'pmps06', 'pjas', 'g06', 'phuk', 'p06',
-     'pgtw', 'f06', 'gpt', 'pcmp', 'dis', 'tcsp', 'csp', 'cst', 'tsp', 'tsb', 'hho', 'pres', 'pg07', 'pmps07', 'p07',
-     'f07', 'g07', 'plc', 'ppro', 'pgpx'],
-    ['fut', '10e', 'p10e', 't10e', 'psum', 'me1', 'tlrw', 'lrw', 'dd1', 'tdd1', 'pmps08', 'pg08', 'f08', 'g08', 'p08',
-     'mor', 'tmor', 'plpa', 'p15a', 'shm', 'tshm', 'teve', 'eve', 'drb', 'me2', 'pwpn', 'ala', 'tala', 'tdd2', 'dd2',
-     'pwp09', 'pdtp', 'pmps09', 'g09', 'f09', 'p09', 'pbok', 'con', 'tcon', 'purl', 'ddc', 'tddc', 'arb', 'tarb',
-     'pm10', 'm10', 'tm10', 'v09', 'ohop', 'hop', 'phop', 'me3', 'pzen', 'zen', 'tzen', 'ddd', 'tddd', 'h09', 'pdp10',
-     'pwp10', 'pmps10', 'g10', 'p10', 'f10', 'pwwk', 'twwk', 'wwk', 'dde', 'tdde', 'proe', 'troe', 'roe', 'dpa', 'oarc',
-     'arc', 'parc', 'pm11'],
-    ['m11', 'tm11', 'v10', 'ddf', 'tddf', 'psom', 'som', 'tsom', 'td0', 'pd2', 'pmps11', 'pdp12', 'pwp11', 'p11', 'g11',
-     'ps11', 'olgc', 'f11', 'me4', 'pmbs', 'tmbs', 'mbs', 'ddg', 'tddg', 'pnph', 'nph', 'tnph', 'td2', 'ocmd', 'pcmd',
-     'cmd', 'pm12', 'm12', 'tm12', 'v11', 'tddh', 'ddh', 'pisd', 'tisd', 'isd', 'pd3', 'pidw', 'pwp12', 'pdp13', 'l12',
-     'j12', 'f12', 'pdka', 'tdka', 'dka', 'tddi', 'ddi', 'phel', 'pavr', 'avr', 'tavr', 'opc2', 'pc2', 'pm13', 'tm13',
-     'm13', 'v12', 'ddj', 'tddj', 'rtr', 'prtr', 'trtr', 'ocm1', 'cm1', 'pdp14', 'pi13', 'l13', 'j13', 'f13', 'pgtc',
-     'gtc', 'tgtc', 'ddk', 'tddk', 'pwcq', 'pdgm', 'dgm', 'tdgm', 'mma', 'tmma'],
-    ['pm14', 'psdc', 'tm14', 'm14', 'v13', 'ddl', 'tddl', 'pths', 'thp1', 'ths', 'tths', 'tfth', 'oc13', 'c13', 'pdp15',
-     'pi14', 'l14', 'f14', 'j14', 'pbng', 'thp2', 'bng', 'tbng', 'tbth', 'tddm', 'ddm', 'pjou', 'jou', 'tjou', 'thp3',
-     'tdag', 'tmd1', 'md1', 'cns', 'tcns', 'vma', 'ps14', 'ppc1', 'pm15', 'tm15', 'm15', 'cp1', 'v14', 'ddn', 'tktk',
-     'ktk', 'pktk', 'oc14', 'c14', 'tc14', 'tjvc', 'tdvd', 'tgvl', 'dvd', 'tevg', 'evg', 'jvc', 'gvl', 'l15', 'j15',
-     'f15', 'ugin', 'cp2', 'frf', 'tfrf', 'pfrf', 'ddo', 'dtk', 'tdtk', 'pdtk', 'ptkdf', 'tpr', 'mm2', 'tmm2', 'ps15',
-     'cp3', 'pori'],
-    ['ori', 'tori', 'v15', 'ddp', 'tbfz', 'bfz', 'pss1', 'exp', 'pbfz', 'tc15', 'oc15', 'c15', 'pz1', 'l16', 'f16',
-     'j16', 'togw', 'ogw', 'pogw', 'ddq', 'tsoi', 'soi', 'w16', 'psoi', 'ema', 'tema', 'pemn', 'temn', 'emn', 'v16',
-     'cn2', 'tcn2', 'ddr', 'pkld', 'kld', 'tkld', 'mps', 'ps16', 'oc16', 'tc16', 'c16', 'pz2', 'tpca', 'pca', 'l17',
-     'f17', 'j17', 'taer', 'aer', 'paer', 'tmm3', 'mm3', 'tdds', 'dds', 'w17', 'pakh'],
-    ['akh', 'takh', 'mp2', 'tcma', 'cma', 'oe01', 'e01', 'phou', 'hou', 'thou', 'ps17', 'oc17', 'tc17', 'c17', 'te01',
-     'h17', 'htr', 'pxln', 'xln', 'txln', 'pss2', 'g17', 'ddt', 'tddt', 'pust', 'tust', 'ima', 'pxtc', 'v17', 'e02',
-     'tima', 'ust', 'f18', 'j18', 'trix', 'prix', 'rix', 'pnat', 'plny', 'a25', 'ta25', 'tddu', 'ddu', 'pdom', 'tdom',
-     'dom', 'cm2', 'tcm2', 'bbd', 'tbbd', 'pbbd', 'ss1', 'gs1', 'pm19', 'm19', 'tm19', 'pss3', 'xana', 'ana', 'pana',
-     'ps18', 'htr17', 'oc18'],
-    ['c18', 'tc18', 'tgrn', 'pgrn', 'grn', 'med', 'tmed', 'gk1', 'tgk1', 'prwk', 'g18', 'gnt', 'puma', 'uma', 'tuma',
-     'opca', 'pf19', 'prna', 'trna', 'rna', 'gk2', 'tgk2', 'prw2', 'j19', 'twar', 'war', 'pwar', 'tmh1', 'amh1', 'pmh1',
-     'mh1', 'ss2', 'ppp1', 'pm20', 'tm20', 'm20', 'ps19', 'tc19', 'htr18', 'c19', 'oc19', 'teld', 'peld', 'eld', 'ptg',
-     'cmb1'],
-    ['mb1', 'tgn2', 'gn2', 'ha1', 'psld', 'sld', 'pf20', 'j20', 'pthb', 'tthb', 'thb', 'tund', 'und', 'fmb1', 'ha2',
-     'oc20', 'tc20', 'c20', 'piko', 'iko', 'tiko', 'plgs', 'ha3', 'slu', 'tm21', 'fjmp', 'ss3', 'pm21', 'm21', 'ajmp',
-     'jmp', '2xm', 't2xm', 'anb', 'akr', 'pznr', 'tznr', 'sznr', 'mznr', 'aznr', 'znr', 'znc', 'zne', 'plist', 'cmr',
-     'cc1', 'tsr'],
+    ['lea', 'ren', 'hml'],
+    ['ptc', 'all', 'wc99', 'pwos'],
+    ['mmq',  'ppro', 'pgpx'],
+    ['fut', 'parc', 'pm11'],
+    ['m11', 'tmma'],
+    ['pm14', 'psdc', 'pori'],
+    ['ori',  'w17', 'pakh'],
+    ['akh', 'htr17', 'oc18'],
+    ['c18', 'tc18', 'cmb1'],
+    ['cmr', 'cc1', 'tsr'],
 ]
 
-for sl in books:
-    fp = make_latex_file(sl)
+for index, set_list in enumerate(books):
+    title = "MTG Card Catalog vol {}/{}, {} to {}".format(index + 1, len(books), set_list[0], set_list[-1])
+    fp = make_latex_file(set_list, title)
     compile_latex_file(fp)
